@@ -383,3 +383,55 @@
 @utility animate-slow-zoom {
   animation: slow-zoom 12s var(--ease-soft) both;
 }
+
+
+/* Admin tables become stacked cards on phones. */
+@media (max-width: 767px) {
+  .stack-table {
+    overflow-x: visible;
+  }
+  .stack-table table,
+  .stack-table tbody,
+  .stack-table tr {
+    display: block;
+    width: 100%;
+  }
+  .stack-table thead {
+    display: none;
+  }
+  .stack-table tr {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--color-line, #e7e0d3);
+  }
+  .stack-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .stack-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .stack-table td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted, #7a7366);
+    text-align: left;
+  }
+  /* Unlabelled cells (actions, totals rows) simply fill the card. */
+  .stack-table td[data-label=""] {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .stack-table td[data-label=""]::before {
+    display: none;
+  }
+}

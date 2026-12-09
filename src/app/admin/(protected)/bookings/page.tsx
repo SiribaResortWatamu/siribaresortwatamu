@@ -80,7 +80,9 @@ export default async function AdminBookingsPage({
   if (filter === "departures") query = query.eq("check_out", today);
   if (filter === "upcoming") query = query.gte("check_in", today);
   if (filter === "owing") {
-    query = query.gt("balance", 0).in("booking_status", ["confirmed", "completed"]);
+    query = query
+      .gt("balance", 0)
+      .in("booking_status", ["confirmed", "completed"]);
   }
 
   if (q.trim()) {
@@ -181,103 +183,127 @@ export default async function AdminBookingsPage({
             }
           />
         ) : (
-          <TableWrap>
-            <thead>
-              <tr>
-                <Th>Reference</Th>
-                <Th>Guest</Th>
-                <Th>Accommodation</Th>
-                <Th>Dates</Th>
-                <Th align="right">Total</Th>
-                <Th align="right">Balance</Th>
-                <Th>Payment</Th>
-                <Th>Status</Th>
-                <Th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                if (row.kind === "channel") {
-                  return <ChannelRow key={row.stay.id} stay={row.stay} />;
-                }
+          <>
+            {/* Phones: one card per stay, no sideways scrolling. */}
+            <ul className="divide-y divide-line/70 md:hidden">
+              {rows.map((row) =>
+                row.kind === "channel" ? (
+                  <ChannelCard key={row.stay.id} stay={row.stay} />
+                ) : (
+                  <BookingCard key={row.booking.id} booking={row.booking} />
+                ),
+              )}
+            </ul>
+            <div className="hidden md:block">
+              <TableWrap>
+                <thead>
+                  <tr>
+                    <Th>Reference</Th>
+                    <Th>Guest</Th>
+                    <Th>Accommodation</Th>
+                    <Th>Dates</Th>
+                    <Th align="right">Total</Th>
+                    <Th align="right">Balance</Th>
+                    <Th>Payment</Th>
+                    <Th>Status</Th>
+                    <Th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => {
+                    if (row.kind === "channel") {
+                      return <ChannelRow key={row.stay.id} stay={row.stay} />;
+                    }
 
-                const booking = row.booking;
+                    const booking = row.booking;
 
-                return (
-                <tr key={booking.id}>
-                  <Td className="whitespace-nowrap">
-                    <Link
-                      href={`/admin/bookings/${booking.id}`}
-                      className="font-medium tabular-nums transition-colors hover:text-terracotta"
-                    >
-                      {booking.booking_reference}
-                    </Link>
-                    <span className="block text-xs text-ink-muted">
-                      {humanise(booking.source)}
-                    </span>
-                    {booking.stay_group_id && (
-                      <span className="block text-xs text-terracotta-dark">Linked stay</span>
-                    )}
-                  </Td>
-                  <Td>
-                    <span className="block font-medium">
-                      {booking.guest_name_snapshot}
-                    </span>
-                    <span className="block truncate text-xs text-ink-muted">
-                      {booking.guest_email_snapshot}
-                    </span>
-                  </Td>
-                  <Td className="text-sm">{booking.apartment_name_snapshot}</Td>
-                  <Td className="text-sm whitespace-nowrap">
-                    {formatDate(booking.check_in, "d MMM")}
-                    <span className="mx-1 text-ink-muted">→</span>
-                    {formatDate(booking.check_out, "d MMM yyyy")}
-                    <span className="block text-xs text-ink-muted">
-                      {booking.nights} {booking.nights === 1 ? "night" : "nights"} ·{" "}
-                      {booking.guests_count} pax
-                    </span>
-                  </Td>
-                  <Td align="right" className="text-sm whitespace-nowrap">
-                    {formatMoney(booking.total_snapshot, booking.currency, {
-                      decimals: false,
-                    })}
-                  </Td>
-                  <Td align="right" className="whitespace-nowrap">
-                    {booking.balance > 0 ? (
-                      <Tag tone="amber">
-                        {formatMoney(booking.balance, booking.currency, {
-                          decimals: false,
-                        })}
-                      </Tag>
-                    ) : (
-                      <span className="text-xs text-ink-muted">—</span>
-                    )}
-                  </Td>
-                  <Td>
-                    <StatusPill status={booking.payment_status} />
-                  </Td>
-                  <Td>
-                    <StatusPill status={booking.booking_status} />
-                  </Td>
-                  <Td align="right">
-                    <Link
-                      href={`/admin/bookings/${booking.id}`}
-                      className="btn btn-outline btn-sm"
-                    >
-                      Open
-                    </Link>
-                  </Td>
-                </tr>
-                );
-              })}
-            </tbody>
-          </TableWrap>
+                    return (
+                      <tr key={booking.id}>
+                        <Td className="whitespace-nowrap">
+                          <Link
+                            href={`/admin/bookings/${booking.id}`}
+                            className="font-medium tabular-nums transition-colors hover:text-terracotta"
+                          >
+                            {booking.booking_reference}
+                          </Link>
+                          <span className="block text-xs text-ink-muted">
+                            {humanise(booking.source)}
+                          </span>
+                          {booking.stay_group_id && (
+                            <span className="block text-xs text-terracotta-dark">
+                              Linked stay
+                            </span>
+                          )}
+                        </Td>
+                        <Td>
+                          <span className="block font-medium">
+                            {booking.guest_name_snapshot}
+                          </span>
+                          <span className="block truncate text-xs text-ink-muted">
+                            {booking.guest_email_snapshot}
+                          </span>
+                        </Td>
+                        <Td className="text-sm">
+                          {booking.apartment_name_snapshot}
+                        </Td>
+                        <Td className="text-sm whitespace-nowrap">
+                          {formatDate(booking.check_in, "d MMM")}
+                          <span className="mx-1 text-ink-muted">→</span>
+                          {formatDate(booking.check_out, "d MMM yyyy")}
+                          <span className="block text-xs text-ink-muted">
+                            {booking.nights}{" "}
+                            {booking.nights === 1 ? "night" : "nights"} ·{" "}
+                            {booking.guests_count} pax
+                          </span>
+                        </Td>
+                        <Td align="right" className="text-sm whitespace-nowrap">
+                          {formatMoney(
+                            booking.total_snapshot,
+                            booking.currency,
+                            {
+                              decimals: false,
+                            },
+                          )}
+                        </Td>
+                        <Td align="right" className="whitespace-nowrap">
+                          {booking.balance > 0 ? (
+                            <Tag tone="amber">
+                              {formatMoney(booking.balance, booking.currency, {
+                                decimals: false,
+                              })}
+                            </Tag>
+                          ) : (
+                            <span className="text-xs text-ink-muted">—</span>
+                          )}
+                        </Td>
+                        <Td>
+                          <StatusPill status={booking.payment_status} />
+                        </Td>
+                        <Td>
+                          <StatusPill status={booking.booking_status} />
+                        </Td>
+                        <Td align="right">
+                          <Link
+                            href={`/admin/bookings/${booking.id}`}
+                            className="btn btn-outline btn-sm"
+                          >
+                            Open
+                          </Link>
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </TableWrap>
+            </div>
+          </>
         )}
       </Panel>
 
       {(bookings.length === 200 || channelStays.length === 200) && (
         <p className="text-xs text-ink-muted">
-          Showing the first 200 matches. Narrow the filters or search to see more.
+          Showing the first 200 matches. Narrow the filters or search to see
+          more.
         </p>
       )}
     </div>
@@ -329,41 +355,57 @@ async function getChannelStays({
   // re-creating a row when its dates change.
   const { data: paymentRows } = await supabaseAdmin()
     .from("booking_payments")
-    .select("channel_source, channel_apartment_id, channel_key, amount, currency")
+    .select(
+      "channel_source, channel_apartment_id, channel_key, amount, currency",
+    )
     .eq("entry_type", "channel")
     .in("channel_key", blocks.map(channelKeyOf));
   const received = new Map<string, Map<string, number>>();
   for (const p of (paymentRows ?? []) as Pick<
     LedgerPayment,
-    "channel_source" | "channel_apartment_id" | "channel_key" | "amount" | "currency"
+    | "channel_source"
+    | "channel_apartment_id"
+    | "channel_key"
+    | "amount"
+    | "currency"
   >[]) {
     const key = `${p.channel_source}|${p.channel_apartment_id}|${p.channel_key}`;
     const byCurrency = received.get(key) ?? new Map<string, number>();
     const currency = p.currency ?? "KES";
-    byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + Number(p.amount));
+    byCurrency.set(
+      currency,
+      (byCurrency.get(currency) ?? 0) + Number(p.amount),
+    );
     received.set(key, byCurrency);
   }
 
   const term = q.trim().toLowerCase();
 
-  return blocks
-    .map((block) => ({
-      id: block.id,
-      received: [
-        ...(received.get(`${block.source}|${block.apartment_id}|${channelKeyOf(block)}`) ?? []),
-      ].map(([currency, total]) => ({ currency, total })),
-      source: block.source,
-      apartmentName: names.get(block.apartment_id ?? "") ?? "Unknown apartment",
-      checkIn: block.start_date,
-      checkOut: block.end_date,
-      nights: differenceInCalendarDays(
-        parseISO(block.end_date),
-        parseISO(block.start_date),
-      ),
-    }))
-    // The search box covers guest, email and reference. A feed supplies
-    // none of those, so match on the one field it does give us.
-    .filter((stay) => !term || stay.apartmentName.toLowerCase().includes(term));
+  return (
+    blocks
+      .map((block) => ({
+        id: block.id,
+        received: [
+          ...(received.get(
+            `${block.source}|${block.apartment_id}|${channelKeyOf(block)}`,
+          ) ?? []),
+        ].map(([currency, total]) => ({ currency, total })),
+        source: block.source,
+        apartmentName:
+          names.get(block.apartment_id ?? "") ?? "Unknown apartment",
+        checkIn: block.start_date,
+        checkOut: block.end_date,
+        nights: differenceInCalendarDays(
+          parseISO(block.end_date),
+          parseISO(block.start_date),
+        ),
+      }))
+      // The search box covers guest, email and reference. A feed supplies
+      // none of those, so match on the one field it does give us.
+      .filter(
+        (stay) => !term || stay.apartmentName.toLowerCase().includes(term),
+      )
+  );
 }
 
 /**
@@ -373,6 +415,102 @@ async function getChannelStays({
  * has actually been paid out is typed in by staff ("Add payment") and shown
  * here; nothing is guessed in the meantime.
  */
+function BookingCard({ booking }: { booking: Booking }) {
+  return (
+    <li>
+      <Link
+        href={`/admin/bookings/${booking.id}`}
+        className="block space-y-2.5 px-4 py-4 active:bg-sand/60"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-medium">
+              {booking.guest_name_snapshot}
+            </p>
+            <p className="text-xs text-ink-muted tabular-nums">
+              {booking.booking_reference} · {humanise(booking.source)}
+              {booking.stay_group_id && (
+                <span className="text-terracotta-dark"> · Linked stay</span>
+              )}
+            </p>
+          </div>
+          <StatusPill status={booking.booking_status} />
+        </div>
+        <p className="text-sm">
+          {booking.apartment_name_snapshot}
+          <span className="block text-xs text-ink-muted">
+            {formatDate(booking.check_in, "d MMM")} →{" "}
+            {formatDate(booking.check_out, "d MMM yyyy")} · {booking.nights}{" "}
+            {booking.nights === 1 ? "night" : "nights"} · {booking.guests_count}{" "}
+            pax
+          </span>
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-medium tabular-nums">
+            {formatMoney(booking.total_snapshot, booking.currency, {
+              decimals: false,
+            })}
+          </span>
+          <span className="flex items-center gap-2">
+            {booking.balance > 0 && (
+              <Tag tone="amber">
+                {formatMoney(booking.balance, booking.currency, {
+                  decimals: false,
+                })}{" "}
+                due
+              </Tag>
+            )}
+            <StatusPill status={booking.payment_status} />
+          </span>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+function ChannelCard({ stay }: { stay: ChannelStay }) {
+  return (
+    <li className="space-y-2.5 bg-sand/40 px-4 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium">{humanise(stay.source)}</p>
+          <p className="text-xs text-ink-muted">
+            Synced reservation · guest not shared
+          </p>
+        </div>
+        <Tag tone="ocean">Reserved</Tag>
+      </div>
+      <p className="text-sm">
+        {stay.apartmentName}
+        <span className="block text-xs text-ink-muted">
+          {formatDate(stay.checkIn, "d MMM")} →{" "}
+          {formatDate(stay.checkOut, "d MMM yyyy")} · {stay.nights}{" "}
+          {stay.nights === 1 ? "night" : "nights"}
+        </span>
+      </p>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm">
+          {stay.received.length === 0 ? (
+            <span className="text-xs text-ink-muted">Awaiting payout</span>
+          ) : (
+            stay.received.map((r) => (
+              <span key={r.currency} className="block font-medium tabular-nums">
+                {formatMoney(r.total, r.currency, { decimals: false })} received
+              </span>
+            ))
+          )}
+        </span>
+        <Link
+          href={`/admin/reports/channel/${stay.id}`}
+          className="btn btn-outline btn-sm shrink-0"
+        >
+          {stay.received.length > 0 ? "Payments" : "Add payment"}
+        </Link>
+      </div>
+    </li>
+  );
+}
+
 function ChannelRow({ stay }: { stay: ChannelStay }) {
   return (
     <tr className="bg-sand/40">
@@ -381,7 +519,9 @@ function ChannelRow({ stay }: { stay: ChannelStay }) {
         <span className="block text-xs text-ink-muted">Synced reservation</span>
       </Td>
       <Td>
-        <span className="text-sm text-ink-muted">Not shared by the channel</span>
+        <span className="text-sm text-ink-muted">
+          Not shared by the channel
+        </span>
       </Td>
       <Td className="text-sm">{stay.apartmentName}</Td>
       <Td className="text-sm whitespace-nowrap">
@@ -396,15 +536,13 @@ function ChannelRow({ stay }: { stay: ChannelStay }) {
         —
       </Td>
       <Td align="right" className="text-xs whitespace-nowrap text-ink-muted">
-        {stay.received.length === 0 ? (
-          "—"
-        ) : (
-          stay.received.map((r) => (
-            <span key={r.currency} className="block text-ink">
-              {formatMoney(r.total, r.currency, { decimals: false })} received
-            </span>
-          ))
-        )}
+        {stay.received.length === 0
+          ? "—"
+          : stay.received.map((r) => (
+              <span key={r.currency} className="block text-ink">
+                {formatMoney(r.total, r.currency, { decimals: false })} received
+              </span>
+            ))}
       </Td>
       <Td>
         {stay.received.length > 0 ? (
@@ -417,7 +555,10 @@ function ChannelRow({ stay }: { stay: ChannelStay }) {
         <Tag tone="ocean">Reserved</Tag>
       </Td>
       <Td align="right">
-        <Link href={`/admin/reports/channel/${stay.id}`} className="btn btn-outline btn-sm">
+        <Link
+          href={`/admin/reports/channel/${stay.id}`}
+          className="btn btn-outline btn-sm"
+        >
           {stay.received.length > 0 ? "Payments" : "Add payment"}
         </Link>
       </Td>

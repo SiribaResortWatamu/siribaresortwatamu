@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { humanise } from "@/lib/format";
+import { StackedTable } from "@/components/admin/stacked-table";
 import { cn } from "@/lib/utils";
 
 /* =====================================================================
@@ -99,11 +100,16 @@ export function EmptyState({
 /* ---------------------------------------------------------------------
    Tables
    --------------------------------------------------------------------- */
+/**
+ * Wide on tablets and up. On a phone every row becomes a card: the header
+ * labels are copied onto each cell (see globals.css), so nothing scrolls
+ * sideways and every figure still says what it is.
+ */
 export function TableWrap({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[46rem] border-collapse text-sm">{children}</table>
-    </div>
+    <StackedTable>
+      <table className="w-full border-collapse text-sm md:min-w-[46rem]">{children}</table>
+    </StackedTable>
   );
 }
 

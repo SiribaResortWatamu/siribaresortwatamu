@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { format } from "date-fns";
+import { endOfMonth, format, startOfMonth } from "date-fns";
 import {
+  BarChart3,
   BedDouble,
   CalendarCheck,
   CalendarX,
@@ -26,6 +27,7 @@ import {
 } from "@/components/admin/ui";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/data/settings";
+import { getLedger, getOutstanding, totalsByCurrency } from "@/lib/reports";
 import { formatDate, formatMoney, timeAgo } from "@/lib/format";
 import type {
   ActivityEntry,
@@ -48,6 +50,8 @@ export default async function AdminDashboardPage() {
     { data: housekeepingData },
     { data: transfersData },
     { data: activityData },
+    monthRows,
+    outstanding,
   ] = await Promise.all([
     db.rpc("dashboard_stats"),
     getSettings(),
@@ -83,7 +87,13 @@ export default async function AdminDashboardPage() {
       .order("transfer_date")
       .limit(6),
     db.from("activity_log").select("*").order("created_at", { ascending: false }).limit(12),
+    getLedger({
+      from: format(startOfMonth(new Date()), "yyyy-MM-dd"),
+      to: format(endOfMonth(new Date()), "yyyy-MM-dd"),
+    }),
+    getOutstanding(today),
   ]);
+  const monthTotals = [...totalsByCurrency(monthRows)];
 
   const stats = (statsData as DashboardStats | null) ?? EMPTY_STATS;
   const currency = settings?.default_currency ?? "KES";
@@ -148,6 +158,48 @@ export default async function AdminDashboardPage() {
             hint={needsAttention.length ? "Needs attention" : "All ready"}
             icon={<Sparkles size={17} strokeWidth={1.5} />}
             tone={stats.rooms_needing_clean > 0 ? "attention" : "neutral"}
+          />
+        </div>
+      </section>
+
+      {/* Money this month ------------------------------------------------ */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-xs font-medium tracking-[0.12em] text-ink-muted uppercase">
+            Money this month
+          </h2>
+          <Link href="/admin/reports" className="text-xs font-medium text-ocean">
+            Open reports
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {monthTotals.length === 0 ? (
+            <StatCard
+              label="Received"
+              value={formatMoney(0, currency, { decimals: false })}
+              hint="No payments yet this month"
+              icon={<BarChart3 size={17} strokeWidth={1.5} />}
+              href="/admin/reports"
+            />
+          ) : (
+            monthTotals.map(([cur, total]) => (
+              <StatCard
+                key={cur}
+                label={`Received · ${cur}`}
+                value={formatMoney(total, cur, { decimals: false })}
+                hint={`${monthRows.filter((r) => r.currency === cur).length === 1 ? "1 payment" : `${monthRows.filter((r) => r.currency === cur).length} payments`}`}
+                icon={<BarChart3 size={17} strokeWidth={1.5} />}
+                href="/admin/reports"
+              />
+            ))
+          )}
+          <StatCard
+            label="Awaiting payout"
+            value={outstanding.awaiting.length}
+            hint="Airbnb / Booking.com stays"
+            icon={<Wallet size={17} strokeWidth={1.5} />}
+            href="/admin/reports?view=outstanding"
+            tone={outstanding.awaiting.length > 0 ? "attention" : "neutral"}
           />
         </div>
       </section>

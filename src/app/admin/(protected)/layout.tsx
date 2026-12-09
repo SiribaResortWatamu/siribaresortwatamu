@@ -32,7 +32,7 @@ export default async function AdminLayout({
     <div className="min-h-screen bg-sand lg:flex">
       <AdminNav user={user} badges={badges} />
       <div className="min-w-0 flex-1">
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 pb-28 lg:py-10 lg:pb-10">
           {children}
         </main>
       </div>
