@@ -29,7 +29,7 @@ export default async function AdminLayout({
   const badges = await getBadgeCounts();
 
   return (
-    <div className="min-h-screen bg-sand lg:flex">
+    <div className="admin-root min-h-screen bg-sand lg:flex">
       <AdminNav user={user} badges={badges} />
       <div className="min-w-0 flex-1">
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 pb-28 lg:py-10 lg:pb-10">

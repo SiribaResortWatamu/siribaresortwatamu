@@ -18,7 +18,12 @@ import {
   setPaymentStatus,
 } from "@/app/actions/admin/bookings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { formatDate, formatDateTime, formatMoney, humanise } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  humanise,
+} from "@/lib/format";
 import { telLink, whatsappLink } from "@/lib/whatsapp";
 import type { Booking, BookingPayment, Guest } from "@/lib/types";
 
@@ -35,7 +40,11 @@ export default async function BookingDetailPage({
   const { created } = await searchParams;
   const db = supabaseAdmin();
 
-  const { data } = await db.from("bookings").select("*").eq("id", id).maybeSingle();
+  const { data } = await db
+    .from("bookings")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
   const booking = data as Booking | null;
   if (!booking) notFound();
 
@@ -46,7 +55,9 @@ export default async function BookingDetailPage({
     booking.guest_id
       ? db
           .from("bookings")
-          .select("id, booking_reference, check_in, check_out, apartment_name_snapshot, booking_status")
+          .select(
+            "id, booking_reference, check_in, check_out, apartment_name_snapshot, booking_status",
+          )
           .eq("guest_id", booking.guest_id)
           .neq("id", booking.id)
           .order("check_in", { ascending: false })
@@ -70,18 +81,23 @@ export default async function BookingDetailPage({
       ).data as Booking[]) ?? [])
     : [];
   const hasLinkedStays = linkedStays.length > 1;
-  const activeStays = linkedStays.filter((s) => s.booking_status !== "cancelled");
+  const activeStays = linkedStays.filter(
+    (s) => s.booking_status !== "cancelled",
+  );
 
   // Every payment for this booking, or for the whole visit when stays are linked.
-  const paymentBookingIds = hasLinkedStays ? linkedStays.map((s) => s.id) : [booking.id];
-  const payments = (((
-    await db
-      .from("booking_payments")
-      .select("*")
-      .in("booking_id", paymentBookingIds)
-      .order("paid_on", { ascending: false })
-      .order("created_at", { ascending: false })
-  ).data as BookingPayment[]) ?? []);
+  const paymentBookingIds = hasLinkedStays
+    ? linkedStays.map((s) => s.id)
+    : [booking.id];
+  const payments =
+    ((
+      await db
+        .from("booking_payments")
+        .select("*")
+        .in("booking_id", paymentBookingIds)
+        .order("paid_on", { ascending: false })
+        .order("created_at", { ascending: false })
+    ).data as BookingPayment[]) ?? [];
   // Whole-visit figures: cancelled stays are left out of every sum.
   const activeIds = new Set(activeStays.map((s) => s.id));
   const sum = (values: number[]) => values.reduce((n, v) => n + Number(v), 0);
@@ -95,7 +111,10 @@ export default async function BookingDetailPage({
       .map((p) => p.amount),
   );
   const refByBooking = new Map(
-    (hasLinkedStays ? linkedStays : [booking]).map((s) => [s.id, s.booking_reference]),
+    (hasLinkedStays ? linkedStays : [booking]).map((s) => [
+      s.id,
+      s.booking_reference,
+    ]),
   );
 
   const wa = whatsappLink(
@@ -120,6 +139,38 @@ export default async function BookingDetailPage({
           </div>
         }
       />
+
+      {/* Phones: the three things you do from a booking, one tap away. */}
+      {(tel || wa || booking.guest_email_snapshot) && (
+        <div className="flex gap-2 lg:hidden [&>a]:flex-1">
+          {tel && (
+            <a href={tel} className="btn btn-outline btn-sm">
+              <Phone size={14} strokeWidth={1.6} />
+              Call
+            </a>
+          )}
+          {wa && (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-whatsapp btn-sm"
+            >
+              <WhatsAppIcon size={14} />
+              WhatsApp
+            </a>
+          )}
+          {booking.guest_email_snapshot && (
+            <a
+              href={`mailto:${booking.guest_email_snapshot}`}
+              className="btn btn-outline btn-sm"
+            >
+              <Mail size={14} strokeWidth={1.6} />
+              Email
+            </a>
+          )}
+        </div>
+      )}
 
       {created && (
         <p className="rounded-xl bg-[#dff0e4] px-4 py-3.5 text-sm text-[#1f6b3a]">
@@ -150,8 +201,11 @@ export default async function BookingDetailPage({
       )}
 
       {/* Status actions --------------------------------------------------- */}
-      <Panel title="What next?" description="Change the status of this booking.">
-        <div className="flex flex-wrap gap-2">
+      <Panel
+        title="What next?"
+        description="Change the status of this booking."
+      >
+        <div className="flex flex-wrap gap-2 max-sm:[&>form]:flex-1 max-sm:[&_button]:w-full">
           {booking.booking_status !== "confirmed" &&
             booking.booking_status !== "cancelled" && (
               <StatusAction
@@ -162,18 +216,24 @@ export default async function BookingDetailPage({
               />
             )}
           {booking.source === "website" &&
-            ["pending", "held", "confirmed"].includes(booking.booking_status) && (
-            <StatusAction
-              id={booking.id}
-              status="cancelled"
-              label="Cancel"
-              variant="danger"
-              confirm="Cancel this booking? The guest will be emailed and the dates released."
-            />
-          )}
+            ["pending", "held", "confirmed"].includes(
+              booking.booking_status,
+            ) && (
+              <StatusAction
+                id={booking.id}
+                status="cancelled"
+                label="Cancel"
+                variant="danger"
+                confirm="Cancel this booking? The guest will be emailed and the dates released."
+              />
+            )}
           {booking.booking_status === "confirmed" && (
             <>
-              <StatusAction id={booking.id} status="completed" label="Mark completed" />
+              <StatusAction
+                id={booking.id}
+                status="completed"
+                label="Mark completed"
+              />
               <StatusAction
                 id={booking.id}
                 status="no_show"
@@ -192,33 +252,42 @@ export default async function BookingDetailPage({
           )}
         </div>
 
-        <form action={setPaymentStatus} className="mt-5 flex flex-wrap items-end gap-2 border-t border-line pt-5">
-          <input type="hidden" name="id" value={booking.id} />
-          <div>
-            <label className="field-label">Payment status override</label>
-            <select
-              name="paymentStatus"
-              defaultValue={booking.payment_status}
-              className="select w-56"
-            >
-              <option value="unpaid">Unpaid</option>
-              <option value="deposit_required">Deposit required</option>
-              <option value="partially_paid">Partially paid</option>
-              <option value="paid">Paid</option>
-              <option value="refunded">Refunded</option>
-            </select>
-          </div>
-          <SubmitButton variant="outline">Set</SubmitButton>
-          <p className="basis-full text-xs text-ink-muted">
-            Payment status is normally worked out from what has been paid. Use this for a
-            refund, which cannot be inferred.
-          </p>
-        </form>
+        <details className="mt-5 border-t border-line pt-4">
+          <summary className="cursor-pointer py-1 text-sm text-ink-muted">
+            Payment status override
+          </summary>
+          <form
+            action={setPaymentStatus}
+            className="mt-3 flex flex-wrap items-end gap-2"
+          >
+            <input type="hidden" name="id" value={booking.id} />
+            <div>
+              <label className="field-label">Status</label>
+              <select
+                name="paymentStatus"
+                defaultValue={booking.payment_status}
+                className="select sm:w-56"
+              >
+                <option value="unpaid">Unpaid</option>
+                <option value="deposit_required">Deposit required</option>
+                <option value="partially_paid">Partially paid</option>
+                <option value="paid">Paid</option>
+                <option value="refunded">Refunded</option>
+              </select>
+            </div>
+            <SubmitButton variant="outline">Set</SubmitButton>
+            <p className="basis-full text-xs text-ink-muted">
+              Payment status is normally worked out from what has been paid. Use
+              this for a refund, which cannot be inferred.
+            </p>
+          </form>
+        </details>
       </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+        <div className="contents lg:block lg:space-y-6">
           <Panel
+            className="order-4 lg:order-none"
             title="The stay"
             actions={
               booking.booking_status !== "cancelled" && (
@@ -235,7 +304,10 @@ export default async function BookingDetailPage({
             <DescriptionList
               items={[
                 { label: "Reference", value: booking.booking_reference },
-                { label: "Accommodation", value: booking.apartment_name_snapshot },
+                {
+                  label: "Accommodation",
+                  value: booking.apartment_name_snapshot,
+                },
                 { label: "Check-in", value: formatDate(booking.check_in) },
                 { label: "Check-out", value: formatDate(booking.check_out) },
                 {
@@ -246,10 +318,20 @@ export default async function BookingDetailPage({
                 { label: "Source", value: humanise(booking.source) },
                 { label: "Booked", value: formatDateTime(booking.created_at) },
                 ...(booking.confirmed_at
-                  ? [{ label: "Confirmed", value: formatDateTime(booking.confirmed_at) }]
+                  ? [
+                      {
+                        label: "Confirmed",
+                        value: formatDateTime(booking.confirmed_at),
+                      },
+                    ]
                   : []),
                 ...(booking.cancelled_at
-                  ? [{ label: "Cancelled", value: formatDateTime(booking.cancelled_at) }]
+                  ? [
+                      {
+                        label: "Cancelled",
+                        value: formatDateTime(booking.cancelled_at),
+                      },
+                    ]
                   : []),
               ]}
             />
@@ -257,6 +339,7 @@ export default async function BookingDetailPage({
 
           {hasLinkedStays && (
             <Panel
+              className="order-3 lg:order-none"
               title="Linked stays"
               description={`${booking.guest_name_snapshot}’s visit is split across ${linkedStays.length} bookings.`}
               bodyClassName=""
@@ -271,7 +354,9 @@ export default async function BookingDetailPage({
                     >
                       <div className="min-w-0">
                         {isThis ? (
-                          <span className="font-medium">{stay.booking_reference} (this one)</span>
+                          <span className="font-medium">
+                            {stay.booking_reference} (this one)
+                          </span>
                         ) : (
                           <Link
                             href={`/admin/bookings/${stay.id}`}
@@ -281,7 +366,8 @@ export default async function BookingDetailPage({
                           </Link>
                         )}
                         <span className="block text-xs text-ink-muted">
-                          {formatDate(stay.check_in, "d MMM")} → {formatDate(stay.check_out, "d MMM yyyy")}
+                          {formatDate(stay.check_in, "d MMM")} →{" "}
+                          {formatDate(stay.check_out, "d MMM yyyy")}
                           {" · "}
                           {stay.nights} {stay.nights === 1 ? "night" : "nights"}
                         </span>
@@ -305,11 +391,15 @@ export default async function BookingDetailPage({
               <div className="border-t border-line bg-sand/40 px-5 py-3 text-sm">
                 <div className="flex items-baseline justify-between">
                   <span className="text-ink-muted">
-                    Together ({activeStays.reduce((n, s) => n + s.nights, 0)} nights)
+                    Together ({activeStays.reduce((n, s) => n + s.nights, 0)}{" "}
+                    nights)
                   </span>
                   <span className="font-display font-semibold">
                     {formatMoney(
-                      activeStays.reduce((n, s) => n + Number(s.total_snapshot), 0),
+                      activeStays.reduce(
+                        (n, s) => n + Number(s.total_snapshot),
+                        0,
+                      ),
                       booking.currency,
                     )}
                   </span>
@@ -318,7 +408,10 @@ export default async function BookingDetailPage({
                   <span>
                     Paid{" "}
                     {formatMoney(
-                      activeStays.reduce((n, s) => n + Number(s.amount_paid), 0),
+                      activeStays.reduce(
+                        (n, s) => n + Number(s.amount_paid),
+                        0,
+                      ),
                       booking.currency,
                     )}
                   </span>
@@ -334,7 +427,11 @@ export default async function BookingDetailPage({
             </Panel>
           )}
 
-          <Panel title="Money" description="Figures frozen at the time of booking.">
+          <Panel
+            className="order-1 lg:order-none"
+            title="Money"
+            description="Figures frozen at the time of booking."
+          >
             <DescriptionList
               items={[
                 {
@@ -345,7 +442,10 @@ export default async function BookingDetailPage({
                   ? [
                       {
                         label: "Cleaning fee",
-                        value: formatMoney(booking.cleaning_fee_snapshot, booking.currency),
+                        value: formatMoney(
+                          booking.cleaning_fee_snapshot,
+                          booking.currency,
+                        ),
                       },
                     ]
                   : []),
@@ -359,7 +459,10 @@ export default async function BookingDetailPage({
                 },
                 {
                   label: "Deposit required",
-                  value: formatMoney(booking.deposit_required, booking.currency),
+                  value: formatMoney(
+                    booking.deposit_required,
+                    booking.currency,
+                  ),
                 },
                 {
                   label: "Paid",
@@ -397,7 +500,10 @@ export default async function BookingDetailPage({
                     },
                     {
                       label: "Deposit required",
-                      value: formatMoney(visitDepositRequired, booking.currency),
+                      value: formatMoney(
+                        visitDepositRequired,
+                        booking.currency,
+                      ),
                     },
                     {
                       label: "Deposit paid",
@@ -429,17 +535,24 @@ export default async function BookingDetailPage({
                 {hasLinkedStays ? " · all linked stays" : ""}
               </p>
               {payments.length === 0 ? (
-                <p className="mt-2 text-sm text-ink-muted">Nothing received yet.</p>
+                <p className="mt-2 text-sm text-ink-muted">
+                  Nothing received yet.
+                </p>
               ) : (
                 <ul className="mt-2 divide-y divide-line/70">
                   {payments.map((p) => (
-                    <li key={p.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+                    <li
+                      key={p.id}
+                      className="flex items-start justify-between gap-3 py-2.5 text-sm"
+                    >
                       <div className="min-w-0">
                         <span className="font-medium">
                           {formatMoney(p.amount, booking.currency)}
                         </span>
                         <Tag tone={p.kind === "deposit" ? "amber" : "green"}>
-                          {p.kind === "full" ? "Full payment" : humanise(p.kind)}
+                          {p.kind === "full"
+                            ? "Full payment"
+                            : humanise(p.kind)}
                         </Tag>
                         <span className="block text-xs text-ink-muted">
                           {formatDate(p.paid_on)}
@@ -450,16 +563,22 @@ export default async function BookingDetailPage({
                             : ""}
                         </span>
                         {p.notes && (
-                          <span className="block text-xs text-ink-muted">{p.notes}</span>
+                          <span className="block text-xs text-ink-muted">
+                            {p.notes}
+                          </span>
                         )}
                       </div>
                       {p.booking_id === booking.id && (
                         <form action={deletePayment}>
                           <input type="hidden" name="paymentId" value={p.id} />
-                          <input type="hidden" name="bookingId" value={booking.id} />
+                          <input
+                            type="hidden"
+                            name="bookingId"
+                            value={booking.id}
+                          />
                           <button
                             type="submit"
-                            className="text-xs text-ink-muted underline-offset-2 hover:text-[#a3402c] hover:underline"
+                            className="px-1 py-2 text-xs text-ink-muted underline-offset-2 hover:text-[#a3402c] hover:underline"
                           >
                             Remove
                           </button>
@@ -473,7 +592,7 @@ export default async function BookingDetailPage({
           </Panel>
 
           {(booking.special_requests || booking.notes) && (
-            <Panel title="Notes">
+            <Panel title="Notes" className="order-6 lg:order-none">
               {booking.special_requests && (
                 <div>
                   <p className="text-xs tracking-[0.06em] text-ink-muted uppercase">
@@ -497,25 +616,27 @@ export default async function BookingDetailPage({
             </Panel>
           )}
 
-          <Panel title="Guest">
+          <Panel title="Guest" className="order-5 lg:order-none">
             <DescriptionList
               items={[
                 { label: "Name", value: booking.guest_name_snapshot },
                 { label: "Email", value: booking.guest_email_snapshot ?? "—" },
                 { label: "Phone", value: booking.guest_phone_snapshot ?? "—" },
-                ...(guest?.country ? [{ label: "Country", value: guest.country }] : []),
+                ...(guest?.country
+                  ? [{ label: "Country", value: guest.country }]
+                  : []),
               ]}
             />
 
             <div className="mt-5 flex flex-wrap gap-2">
               {booking.guest_email_snapshot && (
-              <a
-                href={`mailto:${booking.guest_email_snapshot}?subject=${encodeURIComponent(`Your booking ${booking.booking_reference}`)}`}
-                className="btn btn-outline btn-sm"
-              >
-                <Mail size={14} strokeWidth={1.6} />
-                Email
-              </a>
+                <a
+                  href={`mailto:${booking.guest_email_snapshot}?subject=${encodeURIComponent(`Your booking ${booking.booking_reference}`)}`}
+                  className="btn btn-outline btn-sm"
+                >
+                  <Mail size={14} strokeWidth={1.6} />
+                  Email
+                </a>
               )}
               {tel && (
                 <a href={tel} className="btn btn-outline btn-sm">
@@ -535,7 +656,10 @@ export default async function BookingDetailPage({
                 </a>
               )}
               {guest && (
-                <Link href={`/admin/guests/${guest.id}`} className="btn btn-outline btn-sm">
+                <Link
+                  href={`/admin/guests/${guest.id}`}
+                  className="btn btn-outline btn-sm"
+                >
                   Guest profile
                 </Link>
               )}
@@ -548,7 +672,10 @@ export default async function BookingDetailPage({
                 </p>
                 <ul className="mt-2.5 space-y-2">
                   {history.map((past) => (
-                    <li key={past.id} className="flex items-center justify-between gap-3">
+                    <li
+                      key={past.id}
+                      className="flex items-center justify-between gap-3"
+                    >
                       <Link
                         href={`/admin/bookings/${past.id}`}
                         className="truncate text-sm transition-colors hover:text-terracotta"
@@ -565,10 +692,23 @@ export default async function BookingDetailPage({
           </Panel>
         </div>
 
-        <div className="space-y-6">
-          <SourceDocuments kind="booking" id={booking.id} combined={hasLinkedStays} />
-          <PaymentForm key={`${booking.id}-${booking.amount_paid}`} booking={booking} />
-          <BookingEditor booking={booking} />
+        <div className="contents lg:block lg:space-y-6">
+          <div className="order-7 lg:order-none">
+            <SourceDocuments
+              kind="booking"
+              id={booking.id}
+              combined={hasLinkedStays}
+            />
+          </div>
+          <div className="order-2 lg:order-none">
+            <PaymentForm
+              key={`${booking.id}-${booking.amount_paid}`}
+              booking={booking}
+            />
+          </div>
+          <div className="order-8 lg:order-none">
+            <BookingEditor booking={booking} />
+          </div>
         </div>
       </div>
     </div>

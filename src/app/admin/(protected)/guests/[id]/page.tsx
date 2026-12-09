@@ -82,7 +82,7 @@ export default async function GuestDetailPage({
         subtitle={guest.email ?? undefined}
         back={{ href: "/admin/guests", label: "Guests" }}
         actions={
-          <div className="flex gap-2">
+          <div className="flex w-full gap-2 max-sm:[&>a]:flex-1 sm:w-auto">
             {guest.email && (
             <a
               href={`mailto:${guest.email}`}

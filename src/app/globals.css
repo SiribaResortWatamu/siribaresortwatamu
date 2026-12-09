@@ -435,3 +435,15 @@
     display: none;
   }
 }
+
+/* Admin on phones: finger-sized controls, and 16px fields so iOS does not zoom. */
+@media (max-width: 767px) {
+  .admin-root .btn-sm {
+    min-height: 2.75rem;
+  }
+  .admin-root .input,
+  .admin-root .select,
+  .admin-root .textarea {
+    font-size: 1rem;
+  }
+}
