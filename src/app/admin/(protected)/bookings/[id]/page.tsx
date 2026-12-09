@@ -12,11 +12,15 @@ import {
 import { BookingEditor, PaymentForm } from "@/components/admin/booking-editors";
 import { SubmitButton } from "@/components/admin/form";
 import { SourceDocuments } from "@/components/admin/source-documents";
-import { setBookingStatus, setPaymentStatus } from "@/app/actions/admin/bookings";
+import {
+  deletePayment,
+  setBookingStatus,
+  setPaymentStatus,
+} from "@/app/actions/admin/bookings";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatDate, formatDateTime, formatMoney, humanise } from "@/lib/format";
 import { telLink, whatsappLink } from "@/lib/whatsapp";
-import type { Booking, Guest } from "@/lib/types";
+import type { Booking, BookingPayment, Guest } from "@/lib/types";
 
 export const metadata = { title: "Booking" };
 
@@ -59,7 +63,7 @@ export default async function BookingDetailPage({
         await db
           .from("bookings")
           .select(
-            "id, booking_reference, check_in, check_out, nights, total_snapshot, amount_paid, balance, currency, booking_status",
+            "id, booking_reference, check_in, check_out, nights, total_snapshot, deposit_required, amount_paid, balance, currency, booking_status",
           )
           .eq("stay_group_id", booking.stay_group_id)
           .order("check_in")
@@ -67,6 +71,32 @@ export default async function BookingDetailPage({
     : [];
   const hasLinkedStays = linkedStays.length > 1;
   const activeStays = linkedStays.filter((s) => s.booking_status !== "cancelled");
+
+  // Every payment for this booking, or for the whole visit when stays are linked.
+  const paymentBookingIds = hasLinkedStays ? linkedStays.map((s) => s.id) : [booking.id];
+  const payments = (((
+    await db
+      .from("booking_payments")
+      .select("*")
+      .in("booking_id", paymentBookingIds)
+      .order("paid_on", { ascending: false })
+      .order("created_at", { ascending: false })
+  ).data as BookingPayment[]) ?? []);
+  // Whole-visit figures: cancelled stays are left out of every sum.
+  const activeIds = new Set(activeStays.map((s) => s.id));
+  const sum = (values: number[]) => values.reduce((n, v) => n + Number(v), 0);
+  const visitTotal = sum(activeStays.map((s) => s.total_snapshot));
+  const visitDepositRequired = sum(activeStays.map((s) => s.deposit_required));
+  const visitPaid = sum(activeStays.map((s) => s.amount_paid));
+  const visitBalance = sum(activeStays.map((s) => s.balance));
+  const visitDepositPaid = sum(
+    payments
+      .filter((p) => p.kind === "deposit" && activeIds.has(p.booking_id))
+      .map((p) => p.amount),
+  );
+  const refByBooking = new Map(
+    (hasLinkedStays ? linkedStays : [booking]).map((s) => [s.id, s.booking_reference]),
+  );
 
   const wa = whatsappLink(
     guest?.whatsapp ?? booking.guest_phone_snapshot,
@@ -257,8 +287,14 @@ export default async function BookingDetailPage({
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="tabular-nums">
+                        <span className="text-right tabular-nums">
                           {formatMoney(stay.total_snapshot, stay.currency)}
+                          <span className="block text-xs text-ink-muted">
+                            Paid {formatMoney(stay.amount_paid, stay.currency)}
+                            {Number(stay.balance) > 0
+                              ? ` · Balance ${formatMoney(stay.balance, stay.currency)}`
+                              : " · Settled"}
+                          </span>
                         </span>
                         <StatusPill status={stay.booking_status} />
                       </div>
@@ -340,14 +376,100 @@ export default async function BookingDetailPage({
                       <Tag tone="green">Settled</Tag>
                     ),
                 },
-                { label: "Method", value: booking.payment_method ?? "—" },
-                { label: "Reference", value: booking.payment_reference ?? "—" },
-                {
-                  label: "Payment date",
-                  value: booking.payment_date ? formatDate(booking.payment_date) : "—",
-                },
               ]}
             />
+
+            {hasLinkedStays && (
+              <div className="mt-5 border-t border-line pt-4">
+                <p className="mb-2 text-xs tracking-[0.06em] text-ink-muted uppercase">
+                  Whole visit · {activeStays.length}{" "}
+                  {activeStays.length === 1 ? "stay" : "stays"} combined
+                </p>
+                <DescriptionList
+                  items={[
+                    {
+                      label: "Combined total",
+                      value: (
+                        <span className="font-display text-base font-semibold">
+                          {formatMoney(visitTotal, booking.currency)}
+                        </span>
+                      ),
+                    },
+                    {
+                      label: "Deposit required",
+                      value: formatMoney(visitDepositRequired, booking.currency),
+                    },
+                    {
+                      label: "Deposit paid",
+                      value: formatMoney(visitDepositPaid, booking.currency),
+                    },
+                    {
+                      label: "Total paid",
+                      value: formatMoney(visitPaid, booking.currency),
+                    },
+                    {
+                      label: "Combined balance",
+                      value:
+                        visitBalance > 0 ? (
+                          <Tag tone="amber">
+                            {formatMoney(visitBalance, booking.currency)}
+                          </Tag>
+                        ) : (
+                          <Tag tone="green">Settled</Tag>
+                        ),
+                    },
+                  ]}
+                />
+              </div>
+            )}
+
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="text-xs tracking-[0.06em] text-ink-muted uppercase">
+                Payments received
+                {hasLinkedStays ? " · all linked stays" : ""}
+              </p>
+              {payments.length === 0 ? (
+                <p className="mt-2 text-sm text-ink-muted">Nothing received yet.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-line/70">
+                  {payments.map((p) => (
+                    <li key={p.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+                      <div className="min-w-0">
+                        <span className="font-medium">
+                          {formatMoney(p.amount, booking.currency)}
+                        </span>
+                        <Tag tone={p.kind === "deposit" ? "amber" : "green"}>
+                          {p.kind === "full" ? "Full payment" : humanise(p.kind)}
+                        </Tag>
+                        <span className="block text-xs text-ink-muted">
+                          {formatDate(p.paid_on)}
+                          {p.method ? ` · ${p.method}` : ""}
+                          {p.reference ? ` · ${p.reference}` : ""}
+                          {hasLinkedStays
+                            ? ` · ${refByBooking.get(p.booking_id) ?? ""}`
+                            : ""}
+                        </span>
+                        {p.notes && (
+                          <span className="block text-xs text-ink-muted">{p.notes}</span>
+                        )}
+                      </div>
+                      {p.booking_id === booking.id && (
+                        <form action={deletePayment}>
+                          <input type="hidden" name="paymentId" value={p.id} />
+                          <input type="hidden" name="bookingId" value={booking.id} />
+                          <button
+                            type="submit"
+                            className="text-xs text-ink-muted underline-offset-2 hover:text-[#a3402c] hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </Panel>
 
           {(booking.special_requests || booking.notes) && (
@@ -443,7 +565,7 @@ export default async function BookingDetailPage({
 
         <div className="space-y-6">
           <SourceDocuments kind="booking" id={booking.id} combined={hasLinkedStays} />
-          <PaymentForm booking={booking} />
+          <PaymentForm key={`${booking.id}-${booking.amount_paid}`} booking={booking} />
           <BookingEditor booking={booking} />
         </div>
       </div>

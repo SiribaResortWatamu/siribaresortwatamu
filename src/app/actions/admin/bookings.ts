@@ -165,7 +165,6 @@ export async function createAdminBooking(
       total_snapshot: total,
       currency: quote.currency,
       deposit_required: deposit,
-      amount_paid: Math.max(0, numberField(formData.get("amountPaid"))),
       booking_status: input.bookingStatus,
       source: input.source,
       notes: textField(formData.get("notes")),
@@ -177,6 +176,17 @@ export async function createAdminBooking(
     .single();
 
   if (error) return actionError(describeBookingError(error));
+
+  // An amount taken at booking time goes into the payment ledger like any other.
+  const initialPaid = Math.max(0, numberField(formData.get("amountPaid")));
+  if (initialPaid > 0) {
+    await db.from("booking_payments").insert({
+      booking_id: data.id,
+      amount: initialPaid,
+      kind: initialPaid >= total ? "full" : "deposit",
+      notes: "Taken when the booking was created",
+    });
+  }
 
   if (sourceNeedsGroup && linkedFromId) {
     await db.from("bookings").update({ stay_group_id: stayGroupId }).eq("id", linkedFromId);
@@ -426,19 +436,39 @@ export async function recordPayment(
 
   const newTotalPaid = Number(existingRow.amount_paid) + amount;
 
-  const { error } = await db
-    .from("bookings")
-    .update({
-      amount_paid: newTotalPaid,
-      payment_method: textField(formData.get("method")),
-      payment_reference: textField(formData.get("reference")),
-      payment_date:
-        textField(formData.get("date")) ?? new Date().toISOString().slice(0, 10),
-      payment_notes: textField(formData.get("notes")),
-    })
-    .eq("id", id);
+  const kind = z
+    .enum(["deposit", "balance", "full"])
+    .catch("balance")
+    .parse(formData.get("kind"));
+  const paidOn = textField(formData.get("date")) ?? new Date().toISOString().slice(0, 10);
+  const method = textField(formData.get("method"));
+  const reference = textField(formData.get("reference"));
+  const notes = textField(formData.get("notes"));
+
+  // Each payment is its own ledger row; a database trigger keeps
+  // bookings.amount_paid equal to their sum.
+  const { error } = await db.from("booking_payments").insert({
+    booking_id: id,
+    amount,
+    kind,
+    method,
+    reference,
+    paid_on: paidOn,
+    notes,
+  });
 
   if (error) return actionError(`Could not record the payment: ${error.message}`);
+
+  // Latest payment details, kept on the booking for the receipt documents.
+  await db
+    .from("bookings")
+    .update({
+      payment_method: method,
+      payment_reference: reference,
+      payment_date: paidOn,
+      payment_notes: notes,
+    })
+    .eq("id", id);
 
   const currency = String(existingRow.currency);
   const balance = Number(existingRow.total_snapshot) - newTotalPaid;
@@ -472,6 +502,21 @@ export async function recordPayment(
         ? `${formatMoney(balance, currency)} still outstanding.`
         : "This booking is paid in full.",
   });
+}
+
+/** Remove a payment entered by mistake; the booking's totals follow. */
+export async function deletePayment(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const paymentId = String(formData.get("paymentId") ?? "");
+  const bookingId = String(formData.get("bookingId") ?? "");
+  if (!paymentId) return;
+
+  await supabaseAdmin().from("booking_payments").delete().eq("id", paymentId);
+
+  revalidatePath(`/admin/bookings/${bookingId}`);
+  revalidatePath("/admin/bookings");
+  revalidatePath("/admin");
 }
 
 /** Manual override for cases the derived status cannot express, e.g. a refund. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { recordPayment, updateBooking } from "@/app/actions/admin/bookings";
 import { IDLE } from "@/lib/action-state";
 import {
@@ -10,7 +10,7 @@ import {
   SubmitButton,
 } from "@/components/admin/form";
 import { formatMoney, toDateKey } from "@/lib/format";
-import type { Booking } from "@/lib/types";
+import type { Booking, PaymentKind } from "@/lib/types";
 
 export function BookingEditor({ booking }: { booking: Booking }) {
   const [state, formAction] = useActionState(updateBooking, IDLE);
@@ -119,6 +119,25 @@ export function PaymentForm({ booking }: { booking: Booking }) {
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
   const outstanding = booking.balance;
+  const depositDue = Math.max(
+    0,
+    Math.min(booking.deposit_required - booking.amount_paid, outstanding),
+  );
+  const [kind, setKind] = useState<PaymentKind>(
+    booking.amount_paid > 0 ? "balance" : depositDue > 0 ? "deposit" : "full",
+  );
+  const [amount, setAmount] = useState("");
+
+  function choose(next: PaymentKind) {
+    setKind(next);
+    const suggested =
+      next === "full" || next === "balance"
+        ? outstanding
+        : depositDue > 0
+          ? depositDue
+          : 0;
+    setAmount(suggested > 0 ? String(suggested) : "");
+  }
 
   return (
     <form action={formAction} className="space-y-4">
@@ -133,6 +152,29 @@ export function PaymentForm({ booking }: { booking: Booking }) {
             : "This booking is settled in full."
         }
       >
+        <input type="hidden" name="kind" value={kind} />
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-sand-deep/60 p-1 text-sm">
+          {(
+            [
+              ["deposit", "Deposit"],
+              ["balance", "Balance"],
+              ["full", "Full payment"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => choose(value)}
+              aria-pressed={kind === value}
+              className={`rounded-md px-3 py-2 font-medium transition-colors ${
+                kind === value ? "bg-white shadow-sm" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <AdminField label={`Amount received (${booking.currency})`} error={errors.amount}>
             <input
@@ -141,6 +183,8 @@ export function PaymentForm({ booking }: { booking: Booking }) {
               min={0}
               step="0.01"
               className="input"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
               placeholder={outstanding > 0 ? String(outstanding) : "0"}
               required
             />

@@ -3,6 +3,7 @@ import type {
   BillingDocument,
   DocumentLine,
   DocumentType,
+  PaymentKind,
   SafariEnquiry,
   TransferBooking,
 } from "@/lib/types";
@@ -60,6 +61,44 @@ export function paidAgainst(receipts: Pick<BillingDocument, "total" | "status">[
   return round(
     receipts.filter((r) => r.status === "issued").reduce((sum, r) => sum + Number(r.total), 0),
   );
+}
+
+export const PAYMENT_KIND_LABEL: Record<PaymentKind, string> = {
+  deposit: "Deposit",
+  balance: "Balance payment",
+  full: "Full payment",
+};
+
+/**
+ * The paid / balance block of a combined document for linked stays, or null
+ * for any other document. An invoice lists each payment and what is still due
+ * against its own total; a receipt states the visit total, what has been paid
+ * and what remains.
+ */
+export function visitFigures(
+  doc: Pick<BillingDocument, "doc_type" | "total" | "account_summary">,
+): {
+  payments: { label: string; amount: number }[];
+  bookingTotal: number;
+  paid: number;
+  balance: number;
+} | null {
+  const s = doc.account_summary;
+  if (!s || doc.doc_type === "quotation") return null;
+  // A receipt only takes this layout for a whole visit; a single booking's
+  // invoice shows its payments only once there are some.
+  if (doc.doc_type === "receipt" && (s.scope ?? "visit") !== "visit") return null;
+  if (s.scope === "booking" && s.payments.length === 0) return null;
+  return {
+    payments: s.payments.map((p) => ({
+      label: `${PAYMENT_KIND_LABEL[p.kind]} · ${formatDate(p.date)}${p.method ? ` · ${p.method}` : ""}${s.scope === "visit" ? ` (${p.bookingReference})` : ""}`,
+      amount: p.amount,
+    })),
+    bookingTotal: s.total,
+    paid: s.paid,
+    balance:
+      doc.doc_type === "invoice" ? Math.max(0, round(Number(doc.total) - s.paid)) : s.balance,
+  };
 }
 
 /** Where a document's line items and client details start from. */

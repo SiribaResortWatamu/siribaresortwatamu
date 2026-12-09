@@ -13,7 +13,8 @@ import {
   isDocumentType,
   paidAgainst,
 } from "@/lib/documents";
-import type { BillingDocument } from "@/lib/types";
+import { getBookingAccount, getVisitAccount } from "@/lib/visit-account";
+import type { AccountSummary, BillingDocument } from "@/lib/types";
 
 /**
  * Quotations, invoices and receipts.
@@ -123,6 +124,21 @@ export async function saveDocument(
     terms: textField(formData.get("terms")),
   };
 
+  // A combined invoice/receipt for linked stays also freezes what has been
+  // paid across the whole visit. Built here from the ledger, never taken from
+  // the browser. Edits to a draft leave it alone; issuing refreshes it.
+  // An invoice from any booking picks up the payments already received.
+  let accountSummary: AccountSummary | null = null;
+  if (!v.id && v.bookingId) {
+    const wantsVisit = formData.get("combined") === "1";
+    const account = wantsVisit
+      ? await getVisitAccount(v.bookingId)
+      : v.docType === "invoice"
+        ? await getBookingAccount(v.bookingId)
+        : null;
+    accountSummary = account?.summary ?? null;
+  }
+
   if (v.id) {
     const { error } = await db.from("documents").update(record).eq("id", v.id);
     if (error) return actionError(`Could not save: ${error.message}`);
@@ -141,6 +157,7 @@ export async function saveDocument(
       safari_enquiry_id: v.safariEnquiryId ?? null,
       guest_id: v.guestId ?? null,
       parent_id: v.parentId ?? null,
+      account_summary: accountSummary,
     })
     .select("id")
     .single();
@@ -154,6 +171,20 @@ export async function saveDocument(
 // =====================================================================
 // Issue / void
 // =====================================================================
+/** The document's payment summary rebuilt from the ledger, in the same scope it was created in. */
+async function refreshedAccount(
+  doc: Pick<BillingDocument, "booking_id" | "doc_type" | "account_summary">,
+): Promise<AccountSummary | null> {
+  if (!doc.booking_id) return doc.account_summary;
+  const scope = doc.account_summary?.scope ?? (doc.account_summary ? "visit" : "booking");
+  if (scope === "booking" && doc.doc_type !== "invoice") return doc.account_summary;
+  const account =
+    scope === "visit"
+      ? await getVisitAccount(doc.booking_id)
+      : await getBookingAccount(doc.booking_id);
+  return account?.summary ?? doc.account_summary;
+}
+
 export async function issueDocument(formData: FormData): Promise<void> {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
@@ -170,10 +201,14 @@ export async function issueDocument(formData: FormData): Promise<void> {
     throw new Error(`Could not number the document: ${error?.message ?? "no number returned"}`);
   }
 
+  // Freeze the visit's payments as they stand at the moment of issue.
+  const refreshedSummary = await refreshedAccount(doc);
+
   const today = new Date().toISOString().slice(0, 10);
   await db
     .from("documents")
     .update({
+      account_summary: refreshedSummary,
       status: "issued",
       number,
       issue_date: doc.issue_date ?? today,
@@ -254,6 +289,14 @@ export async function createFollowUp(formData: FormData): Promise<void> {
       due_date: defaultDueDate("invoice"),
       notes: parent.notes,
       terms: parent.terms,
+      // Carry over any payments already received against the booking(s).
+      account_summary: parent.booking_id
+        ? await refreshedAccount({
+            booking_id: parent.booking_id,
+            doc_type: "invoice",
+            account_summary: parent.account_summary,
+          })
+        : null,
     };
   } else if (to === "receipt" && parent.doc_type === "invoice") {
     const { data: receipts } = await db

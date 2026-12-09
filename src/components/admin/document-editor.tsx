@@ -31,6 +31,8 @@ export interface EditorValues {
   notes: string;
   terms: string;
   lines: DocumentLine[];
+  /** Combined invoice/receipt for linked stays: the server adds the paid/balance summary. */
+  combined?: boolean;
   /** Carried through unchanged so the new document stays linked to its source. */
   links: {
     bookingId?: string;
@@ -88,6 +90,7 @@ export function DocumentEditor({ values }: { values: EditorValues }) {
       <input type="hidden" name="guestId" value={values.links.guestId ?? ""} />
       <input type="hidden" name="parentId" value={values.links.parentId ?? ""} />
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
+      {values.combined && <input type="hidden" name="combined" value="1" />}
 
       <FormFeedback state={state} />
 

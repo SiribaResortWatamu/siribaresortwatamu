@@ -12,6 +12,7 @@ import {
   type DocumentDraft,
 } from "@/lib/documents";
 import { getSettings } from "@/lib/data/settings";
+import { getVisitAccount, receiptLinesFromSummary } from "@/lib/visit-account";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { Booking, SafariEnquiry, TransferBooking } from "@/lib/types";
 
@@ -38,6 +39,7 @@ export default async function NewDocumentPage({
   let draft: DocumentDraft | null = null;
   let paid = 0;
   let payment: { method: string; reference: string; date: string } | null = null;
+  let combined = false;
 
   if (isId(booking)) {
     const { data } = await db.from("bookings").select("*").eq("id", booking!).maybeSingle();
@@ -45,21 +47,21 @@ export default async function NewDocumentPage({
       const b = data as Booking;
       draft = draftFromBooking(b);
 
-      // One document for a guest's whole visit: the lines of every linked
-      // stay, in date order. Receipts stay per booking, since a payment is
-      // made against one of them.
-      if (group && type !== "receipt" && b.stay_group_id) {
-        const { data: siblings } = await db
-          .from("bookings")
-          .select("*")
-          .eq("stay_group_id", b.stay_group_id)
-          .neq("booking_status", "cancelled")
-          .order("check_in");
-        const stays = ((siblings as Booking[]) ?? []).filter((s) => s.currency === b.currency);
-        if (stays.length > 1) {
+      // One document for a guest's whole visit. Quotations and invoices list
+      // the lines of every linked stay in date order; a receipt lists every
+      // payment received across them. Invoices and receipts also carry the
+      // paid / balance picture, which the server rebuilds when it saves.
+      if (group && b.stay_group_id) {
+        const account = await getVisitAccount(b.id);
+        if (account) {
+          combined = true;
+          const { stays, summary } = account;
           draft = {
             ...draftFromBooking(stays[0]),
-            lines: stays.flatMap((s) => draftFromBooking(s).lines),
+            lines:
+              type === "receipt"
+                ? receiptLinesFromSummary(summary)
+                : stays.flatMap((s) => draftFromBooking(s).lines),
             link: { booking_id: b.id, guest_id: b.guest_id },
             notes: `Booking references ${stays.map((s) => s.booking_reference).join(", ")}`,
           };
@@ -96,7 +98,7 @@ export default async function NewDocumentPage({
   // A receipt records money that has actually arrived, so when it starts
   // from a booking the line is the amount already paid, not the whole price.
   let lines = draft?.lines ?? [];
-  if (type === "receipt" && draft && (booking || transfer)) {
+  if (type === "receipt" && draft && !combined && (booking || transfer)) {
     lines = [
       {
         description: `Payment received — ${draft.notes ?? "booking"}`,
@@ -127,6 +129,7 @@ export default async function NewDocumentPage({
           ? (settings?.booking_terms ?? "")
           : "",
     lines,
+    combined,
     links: {
       bookingId: draft?.link.booking_id,
       transferBookingId: draft?.link.transfer_booking_id,

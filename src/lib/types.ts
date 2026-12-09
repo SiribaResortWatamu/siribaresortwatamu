@@ -174,6 +174,21 @@ export interface Booking {
   updated_at: string;
 }
 
+export type PaymentKind = "deposit" | "balance" | "full";
+
+/** One payment received against a booking. */
+export interface BookingPayment {
+  id: string;
+  booking_id: string;
+  amount: number;
+  kind: PaymentKind;
+  method: string | null;
+  reference: string | null;
+  paid_on: string;
+  notes: string | null;
+  created_at: string;
+}
+
 export interface BlockedDate {
   id: string;
   apartment_id: string | null;
@@ -465,6 +480,25 @@ export interface DocumentLine {
   unit_price: number;
 }
 
+/** Payments and balance across all linked stays, frozen onto a combined document. */
+export interface AccountSummary {
+  /** One booking's payments, or the whole visit's across linked stays. */
+  scope?: "booking" | "visit";
+  /** Combined price of the stays. */
+  total: number;
+  depositRequired: number;
+  paid: number;
+  balance: number;
+  payments: {
+    date: string;
+    kind: PaymentKind;
+    method: string | null;
+    reference: string | null;
+    amount: number;
+    bookingReference: string;
+  }[];
+}
+
 export interface BillingDocument {
   id: string;
   doc_type: DocumentType;
@@ -492,6 +526,8 @@ export interface BillingDocument {
   payment_date: string | null;
   notes: string | null;
   terms: string | null;
+  /** Set on combined invoices and receipts for linked stays. */
+  account_summary: AccountSummary | null;
   voided_at: string | null;
   created_at: string;
   updated_at: string;

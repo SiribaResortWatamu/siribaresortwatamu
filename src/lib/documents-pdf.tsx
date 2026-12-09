@@ -10,7 +10,7 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { DOCUMENT_LABELS, invoiceBalance, lineTotal } from "@/lib/documents";
+import { DOCUMENT_LABELS, invoiceBalance, lineTotal, visitFigures } from "@/lib/documents";
 import { formatDate, formatMoney } from "@/lib/format";
 import { resolveImage } from "@/lib/images";
 import type { BillingDocument, SiteSettings } from "@/lib/types";
@@ -205,6 +205,7 @@ function DocumentPdf({
 }: DocumentPdfInput & { logo: Logo | null }) {
   const label = DOCUMENT_LABELS[doc.doc_type];
   const { paid, balance } = invoiceBalance(doc, parent, receipts);
+  const visit = visitFigures(doc);
   const dateLabel =
     doc.doc_type === "quotation" ? "Valid until" : doc.doc_type === "invoice" ? "Due" : null;
 
@@ -320,7 +321,44 @@ function DocumentPdf({
             </Text>
             <Text style={styles.grandValue}>{money(Number(doc.total), doc.currency)}</Text>
           </View>
-          {doc.doc_type === "invoice" && paid > 0 && (
+          {visit && doc.doc_type === "invoice" && (
+            <>
+              {(visit.payments.length === 0
+                ? [{ label: "Paid to date", amount: 0 }]
+                : visit.payments
+              ).map((p, i) => (
+                <View key={i} style={[styles.totalRow, i === 0 ? { marginTop: 6 } : {}]}>
+                  <Text style={[styles.muted, { maxWidth: 150 }]}>{p.label}</Text>
+                  <Text>- {money(p.amount, doc.currency)}</Text>
+                </View>
+              ))}
+              <View style={styles.totalRow}>
+                <Text style={styles.bold}>Balance due</Text>
+                <Text style={styles.bold}>
+                  {visit.balance > 0 ? money(visit.balance, doc.currency) : "Settled in full"}
+                </Text>
+              </View>
+            </>
+          )}
+          {visit && doc.doc_type === "receipt" && (
+            <>
+              <View style={[styles.totalRow, { marginTop: 6 }]}>
+                <Text style={styles.muted}>Total for all stays</Text>
+                <Text>{money(visit.bookingTotal, doc.currency)}</Text>
+              </View>
+              <View style={styles.totalRow}>
+                <Text style={styles.muted}>Paid to date</Text>
+                <Text>{money(visit.paid, doc.currency)}</Text>
+              </View>
+              <View style={styles.totalRow}>
+                <Text style={styles.bold}>Balance</Text>
+                <Text style={styles.bold}>
+                  {visit.balance > 0 ? money(visit.balance, doc.currency) : "Settled in full"}
+                </Text>
+              </View>
+            </>
+          )}
+          {!visit && doc.doc_type === "invoice" && paid > 0 && (
             <>
               <View style={[styles.totalRow, { marginTop: 6 }]}>
                 <Text style={styles.muted}>Paid to date</Text>
@@ -332,7 +370,7 @@ function DocumentPdf({
               </View>
             </>
           )}
-          {doc.doc_type === "receipt" && balance !== null && (
+          {!visit && doc.doc_type === "receipt" && balance !== null && (
             <View style={[styles.totalRow, { marginTop: 6 }]}>
               <Text style={styles.bold}>Invoice balance</Text>
               <Text style={styles.bold}>

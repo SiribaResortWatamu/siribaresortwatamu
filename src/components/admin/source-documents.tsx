@@ -55,7 +55,7 @@ export async function SourceDocuments({
       {combined && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <span className="text-xs text-ink-muted">All linked stays on one:</span>
-          {(["quotation", "invoice"] as const).map((type) => (
+          {(["quotation", "invoice", "receipt"] as const).map((type) => (
             <Link
               key={type}
               href={`/admin/documents/new?type=${type}&${param}=${id}&group=1`}
