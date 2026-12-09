@@ -14,7 +14,8 @@ import {
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatDate, formatMoney, humanise } from "@/lib/format";
 import { cn, filterTerm } from "@/lib/utils";
-import type { Booking, BlockedDate } from "@/lib/types";
+import { channelKeyOf } from "@/lib/channel-stays";
+import type { Booking, BlockedDate, LedgerPayment } from "@/lib/types";
 
 export const metadata = { title: "Bookings" };
 
@@ -34,6 +35,8 @@ interface ChannelStay {
   checkIn: string;
   checkOut: string;
   nights: number;
+  /** Payouts entered by hand, totalled per currency. */
+  received: { currency: string; total: number }[];
 }
 
 type Row =
@@ -303,7 +306,7 @@ async function getChannelStays({
 
   let query = supabaseAdmin()
     .from("blocked_dates")
-    .select("id, apartment_id, start_date, end_date, source")
+    .select("id, apartment_id, start_date, end_date, source, external_uid")
     .in("source", ["airbnb", "booking_com"]);
 
   if (filter === "arrivals") query = query.eq("start_date", today);
@@ -322,11 +325,33 @@ async function getChannelStays({
     (apartmentRows ?? []).map((row) => [row.id as string, row.name as string]),
   );
 
+  // Payouts are keyed by the channel's own event id, which survives the sync
+  // re-creating a row when its dates change.
+  const { data: paymentRows } = await supabaseAdmin()
+    .from("booking_payments")
+    .select("channel_source, channel_apartment_id, channel_key, amount, currency")
+    .eq("entry_type", "channel")
+    .in("channel_key", blocks.map(channelKeyOf));
+  const received = new Map<string, Map<string, number>>();
+  for (const p of (paymentRows ?? []) as Pick<
+    LedgerPayment,
+    "channel_source" | "channel_apartment_id" | "channel_key" | "amount" | "currency"
+  >[]) {
+    const key = `${p.channel_source}|${p.channel_apartment_id}|${p.channel_key}`;
+    const byCurrency = received.get(key) ?? new Map<string, number>();
+    const currency = p.currency ?? "KES";
+    byCurrency.set(currency, (byCurrency.get(currency) ?? 0) + Number(p.amount));
+    received.set(key, byCurrency);
+  }
+
   const term = q.trim().toLowerCase();
 
   return blocks
     .map((block) => ({
       id: block.id,
+      received: [
+        ...(received.get(`${block.source}|${block.apartment_id}|${channelKeyOf(block)}`) ?? []),
+      ].map(([currency, total]) => ({ currency, total })),
       source: block.source,
       apartmentName: names.get(block.apartment_id ?? "") ?? "Unknown apartment",
       checkIn: block.start_date,
@@ -344,9 +369,9 @@ async function getChannelStays({
 /**
  * One channel reservation.
  *
- * Money and guest columns are left blank on purpose: Airbnb and
- * Booking.com keep both, and inventing a placeholder would make the
- * totals on this page look like they mean something.
+ * The channel shares no guest or price, so those stay blank. Money that
+ * has actually been paid out is typed in by staff ("Add payment") and shown
+ * here; nothing is guessed in the meantime.
  */
 function ChannelRow({ stay }: { stay: ChannelStay }) {
   return (
@@ -370,18 +395,30 @@ function ChannelRow({ stay }: { stay: ChannelStay }) {
       <Td align="right" className="text-xs text-ink-muted">
         —
       </Td>
-      <Td align="right" className="text-xs text-ink-muted">
-        —
+      <Td align="right" className="text-xs whitespace-nowrap text-ink-muted">
+        {stay.received.length === 0 ? (
+          "—"
+        ) : (
+          stay.received.map((r) => (
+            <span key={r.currency} className="block text-ink">
+              {formatMoney(r.total, r.currency, { decimals: false })} received
+            </span>
+          ))
+        )}
       </Td>
       <Td>
-        <span className="text-xs text-ink-muted">Held by channel</span>
+        {stay.received.length > 0 ? (
+          <Tag tone="green">Payout recorded</Tag>
+        ) : (
+          <span className="text-xs text-ink-muted">Awaiting payout</span>
+        )}
       </Td>
       <Td>
         <Tag tone="ocean">Reserved</Tag>
       </Td>
       <Td align="right">
-        <Link href="/admin/calendar" className="btn btn-outline btn-sm">
-          Calendar
+        <Link href={`/admin/reports/channel/${stay.id}`} className="btn btn-outline btn-sm">
+          {stay.received.length > 0 ? "Payments" : "Add payment"}
         </Link>
       </Td>
     </tr>

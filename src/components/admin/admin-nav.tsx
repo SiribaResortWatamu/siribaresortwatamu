@@ -9,6 +9,7 @@ import {
   Car,
   Compass,
   ExternalLink,
+  BarChart3,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -50,6 +51,7 @@ const GROUPS = [
       { href: "/admin/bookings", label: "Bookings", icon: BedDouble, badge: "bookings" },
       { href: "/admin/guests", label: "Guests", icon: Users },
       { href: "/admin/documents", label: "Documents", icon: FileText },
+      { href: "/admin/reports", label: "Reports", icon: BarChart3 },
     ],
   },
   {

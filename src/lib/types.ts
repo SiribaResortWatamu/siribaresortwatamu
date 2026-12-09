@@ -189,6 +189,34 @@ export interface BookingPayment {
   created_at: string;
 }
 
+export type LedgerEntryType = "booking" | "channel" | "other";
+
+/** Any row of the payment ledger: a booking payment, a channel payout or other income. */
+export interface LedgerPayment {
+  id: string;
+  entry_type: LedgerEntryType;
+  booking_id: string | null;
+  amount: number;
+  kind: PaymentKind | "payout" | "other";
+  currency: string | null;
+  method: string | null;
+  reference: string | null;
+  paid_on: string;
+  notes: string | null;
+  /** Guest name for a channel stay, or what the income was for. */
+  label: string | null;
+  category: string | null;
+  gross_amount: number | null;
+  fee_amount: number | null;
+  channel_source: string | null;
+  channel_apartment_id: string | null;
+  channel_key: string | null;
+  apartment_name: string | null;
+  stay_start: string | null;
+  stay_end: string | null;
+  created_at: string;
+}
+
 export interface BlockedDate {
   id: string;
   apartment_id: string | null;
