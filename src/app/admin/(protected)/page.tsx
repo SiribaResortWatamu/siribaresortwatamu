@@ -306,7 +306,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Rooms + transfers ---------------------------------------------- */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr]">
         <Panel
           title="Room status"
           description="Housekeeping across the property"

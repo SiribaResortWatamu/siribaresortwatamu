@@ -64,7 +64,7 @@ export default async function TransferRequestPage({
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-start">
         <div className="space-y-6">
           <Panel title="The journey">
             <DescriptionList

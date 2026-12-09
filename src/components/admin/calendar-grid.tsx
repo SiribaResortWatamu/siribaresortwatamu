@@ -147,7 +147,7 @@ export function CalendarGrid({
       <div style={{ minWidth: `${11 + days.length * dayWidth}rem` }}>
         {/* Header ---------------------------------------------------- */}
         <div className="flex border-b border-line">
-          <div className="w-44 shrink-0 px-4 py-2.5 text-[0.7rem] font-medium tracking-[0.08em] text-ink-muted uppercase">
+          <div className="sticky left-0 z-20 w-24 shrink-0 bg-white px-2 py-2.5 sm:w-44 sm:px-4 text-[0.7rem] font-medium tracking-[0.08em] text-ink-muted uppercase">
             Accommodation
           </div>
           <div className="flex flex-1">
@@ -185,7 +185,7 @@ export function CalendarGrid({
 
           return (
             <div key={apartment.id} className="flex border-b border-line/70">
-              <div className="w-44 shrink-0 px-4 py-3">
+              <div className="sticky left-0 z-20 w-24 shrink-0 bg-white px-2 py-3 sm:w-44 sm:px-4">
                 <Link
                   href={`/admin/accommodation/${apartment.id}`}
                   className="block truncate text-sm font-medium transition-colors hover:text-terracotta"

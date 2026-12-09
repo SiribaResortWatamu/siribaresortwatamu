@@ -446,4 +446,19 @@
   .admin-root .textarea {
     font-size: 1rem;
   }
+  .admin-root main input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  .admin-root main select {
+    min-height: 2.75rem;
+  }
+  .admin-root main button {
+    min-height: 2.5rem;
+  }
+  .admin-root main button[aria-label] {
+    min-width: 2.5rem;
+  }
+  /* A grid with no explicit mobile columns would grow to its widest child and
+     push the page sideways; pin it to the screen width. */
+  .admin-root .grid:not([class^="grid-cols-"]):not([class*=" grid-cols-"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

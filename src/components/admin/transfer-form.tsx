@@ -54,7 +54,7 @@ export function TransferForm({ transfer }: { transfer?: TransferWithPhotos }) {
 
       <FormFeedback state={state} />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-6">
           <FormSection title="Basics">
             <NameAndSlug

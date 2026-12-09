@@ -61,7 +61,7 @@ export default async function ChannelPaymentPage({
         back={{ href: "/admin/bookings", label: "Bookings" }}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
         <div className="space-y-6">
           <Panel title="The stay" description="From the synced calendar. The channel shares dates only.">
             <DescriptionList

@@ -173,7 +173,7 @@ export default async function CalendarPage({
       <CalendarLegend />
 
       {/* Blocks ---------------------------------------------------------- */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
         <Panel
           title="Blocked periods"
           description="Dates you have taken off sale yourself."
