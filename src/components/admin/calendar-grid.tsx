@@ -75,31 +75,37 @@ export function segmentsFor(
             : "direct",
   }));
 
-  const fromBlocks: CalendarSegment[] = blocks.map((block) => ({
-    key: `k-${block.id}`,
-    apartmentId: block.apartment_id ?? "",
-    start: block.start_date,
-    end: block.end_date,
-    label:
-      block.source === "admin"
-        ? blockLabel(block.reason)
-        : block.source === "airbnb"
-          ? "Airbnb"
+  const fromBlocks: CalendarSegment[] = blocks.map((block) => {
+    const isChannel =
+      block.source === "airbnb" || block.source === "booking_com";
+    return {
+      key: `k-${block.id}`,
+      apartmentId: block.apartment_id ?? "",
+      start: block.start_date,
+      end: block.end_date,
+      // Synced channel stays open the page where the payout is recorded.
+      href: isChannel ? `/admin/reports/channel/${block.id}` : undefined,
+      label:
+        block.source === "admin"
+          ? blockLabel(block.reason)
+          : block.source === "airbnb"
+            ? "Airbnb"
+            : block.source === "booking_com"
+              ? "Booking.com"
+              : "Unavailable",
+      sublabel: isChannel ? "Add payment" : (block.note ?? undefined),
+      kind:
+        block.source === "airbnb"
+          ? "airbnb"
           : block.source === "booking_com"
-            ? "Booking.com"
-            : "Unavailable",
-    sublabel: block.note ?? undefined,
-    kind:
-      block.source === "airbnb"
-        ? "airbnb"
-        : block.source === "booking_com"
-          ? "booking_com"
-          : block.reason === "maintenance"
-            ? "maintenance"
-            : block.source === "admin"
-              ? "owner_block"
-              : "external",
-  }));
+            ? "booking_com"
+            : block.reason === "maintenance"
+              ? "maintenance"
+              : block.source === "admin"
+                ? "owner_block"
+                : "external",
+    };
+  });
 
   return [...fromBookings, ...fromBlocks];
 }
@@ -173,7 +179,9 @@ export function CalendarGrid({
 
         {/* Rows ------------------------------------------------------- */}
         {apartments.map((apartment) => {
-          const rowSegments = segments.filter((s) => s.apartmentId === apartment.id);
+          const rowSegments = segments.filter(
+            (s) => s.apartmentId === apartment.id,
+          );
 
           return (
             <div key={apartment.id} className="flex border-b border-line/70">
@@ -233,7 +241,7 @@ export function CalendarGrid({
                     <Link
                       key={segment.key}
                       href={segment.href}
-                      title={`${segment.label} — ${formatDate(segment.start)} to ${formatDate(segment.end)}`}
+                      title={`${segment.label} — ${formatDate(segment.start)} to ${formatDate(segment.end)}${segment.sublabel === "Add payment" ? " · click to add or view payment" : ""}`}
                       className={className}
                       style={placement}
                     >
@@ -242,7 +250,7 @@ export function CalendarGrid({
                   ) : (
                     <span
                       key={segment.key}
-                      title={`${segment.label} — ${formatDate(segment.start)} to ${formatDate(segment.end)}`}
+                      title={`${segment.label} — ${formatDate(segment.start)} to ${formatDate(segment.end)}${segment.sublabel === "Add payment" ? " · click to add or view payment" : ""}`}
                       className={className}
                       style={placement}
                     >
@@ -296,9 +304,15 @@ export function CalendarLegend() {
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2">
       {LEGEND.map((entry) => (
-        <span key={entry.kind} className="inline-flex items-center gap-2 text-xs">
+        <span
+          key={entry.kind}
+          className="inline-flex items-center gap-2 text-xs"
+        >
           <span
-            className={cn("h-3 w-6 shrink-0 rounded-sm", KIND_STYLES[entry.kind])}
+            className={cn(
+              "h-3 w-6 shrink-0 rounded-sm",
+              KIND_STYLES[entry.kind],
+            )}
           />
           <span className="text-ink-muted">{entry.label}</span>
         </span>
