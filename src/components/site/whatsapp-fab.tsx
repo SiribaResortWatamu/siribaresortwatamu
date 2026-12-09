@@ -23,7 +23,7 @@ export function WhatsAppFab({ whatsapp }: { whatsapp: string | null }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
-      className="fixed right-5 bottom-5 z-40 flex h-13 w-13 items-center justify-center rounded-full bg-[#1faa54] text-white shadow-[0_8px_24px_-6px_rgba(31,170,84,0.6)] transition-transform duration-300 hover:scale-105 sm:right-7 sm:bottom-7"
+      className="wa-fab fixed right-5 bottom-5 z-40 flex h-13 w-13 items-center justify-center rounded-full bg-[#1faa54] text-white shadow-[0_8px_24px_-6px_rgba(31,170,84,0.6)] transition-transform duration-300 hover:scale-105 sm:right-7 sm:bottom-7"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
       <WhatsAppIcon size={24} />

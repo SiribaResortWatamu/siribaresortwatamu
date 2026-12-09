@@ -1,3 +1,4 @@
+import { MobileCta } from "@/components/site/mobile-cta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -229,7 +230,7 @@ export default async function AccommodationDetailPage({
           </div>
 
           {/* Booking column -------------------------------------------- */}
-          <aside className="lg:sticky lg:top-28 lg:self-start">
+          <aside id="book" className="scroll-mt-28 lg:sticky lg:top-28 lg:self-start">
             <BookingWidget
               apartment={apartment}
               unavailableDates={unavailableDates}
@@ -241,6 +242,8 @@ export default async function AccommodationDetailPage({
           </aside>
         </div>
       </div>
+      <div className="h-20 lg:hidden" aria-hidden />
+      <MobileCta targetId="book" label="Check availability" hint={apartment.name} />
     </>
   );
 }

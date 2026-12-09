@@ -462,3 +462,23 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Public site on phones: 16px fields stop iOS zooming in on focus, and the
+   WhatsApp button lifts clear of any bar pinned to the bottom of the page. */
+@media (max-width: 767px) {
+  .input,
+  .select,
+  .textarea {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 1023px) {
+  body[data-mobile-cta] .wa-fab {
+    bottom: 5.5rem;
+  }
+}
+@media (max-width: 767px) {
+  .btn-sm {
+    min-height: 2.75rem;
+  }
+}

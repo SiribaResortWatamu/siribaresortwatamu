@@ -80,7 +80,7 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
               {tel && (
                 <li className="flex gap-3">
                   <Phone size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-terracotta" />
-                  <a href={tel} className="text-sand/75 transition-colors hover:text-white">
+                  <a href={tel} className="inline-block py-2.5 text-sand/75 transition-colors hover:text-white">
                     {settings.phone}
                   </a>
                 </li>
@@ -90,7 +90,7 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
                   <Mail size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-terracotta" />
                   <a
                     href={`mailto:${settings.email}`}
-                    className="break-all text-sand/75 transition-colors hover:text-white"
+                    className="inline-block py-2.5 break-all text-sand/75 transition-colors hover:text-white"
                   >
                     {settings.email}
                   </a>
@@ -117,10 +117,10 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
             © {new Date().getFullYear()} {settings.property_name}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Link href="/privacy-policy" className="transition-colors hover:text-sand">
+            <Link href="/privacy-policy" className="py-3 transition-colors hover:text-sand">
               Privacy Policy
             </Link>
-            <Link href="/terms" className="transition-colors hover:text-sand">
+            <Link href="/terms" className="py-3 transition-colors hover:text-sand">
               Terms & Conditions
             </Link>
 
@@ -131,7 +131,7 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
               href="/admin"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sand/40 transition-colors hover:text-sand"
+              className="inline-flex items-center gap-1.5 py-3 text-sand/40 transition-colors hover:text-sand"
             >
               <Lock size={11} strokeWidth={1.75} />
               Staff Login
@@ -153,10 +153,10 @@ function FooterColumn({
   return (
     <div>
       <h3 className="text-xs font-medium tracking-[0.18em] text-sand/50 uppercase">{title}</h3>
-      <ul className="mt-5 space-y-3 text-sm">
+      <ul className="mt-4 space-y-0.5 text-sm md:mt-5 md:space-y-2">
         {links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="text-sand/75 transition-colors hover:text-white">
+            <Link href={link.href} className="inline-block py-2 text-sand/75 transition-colors hover:text-white md:py-0.5">
               {link.label}
             </Link>
           </li>

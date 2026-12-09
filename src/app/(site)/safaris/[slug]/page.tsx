@@ -1,3 +1,4 @@
+import { MobileCta } from "@/components/site/mobile-cta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -320,6 +321,8 @@ export default async function SafariDetailPage({
           </aside>
         </div>
       </div>
+      <div className="h-20 lg:hidden" aria-hidden />
+      <MobileCta targetId="enquire" label="Enquire" hint={safari.name} />
     </>
   );
 }

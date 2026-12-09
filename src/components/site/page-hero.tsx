@@ -77,7 +77,7 @@ export function PageHero({
                 <li key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
                   {i > 0 && <ChevronRight size={12} strokeWidth={1.75} />}
                   {crumb.href ? (
-                    <Link href={crumb.href} className="transition-colors hover:text-white">
+                    <Link href={crumb.href} className="inline-block py-3 -my-1 transition-colors hover:text-white">
                       {crumb.label}
                     </Link>
                   ) : (
