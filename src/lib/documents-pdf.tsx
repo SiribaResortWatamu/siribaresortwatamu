@@ -343,7 +343,7 @@ function DocumentPdf({
           {visit && doc.doc_type === "receipt" && (
             <>
               <View style={[styles.totalRow, { marginTop: 6 }]}>
-                <Text style={styles.muted}>Total for all stays</Text>
+                <Text style={styles.muted}>{visit.totalLabel}</Text>
                 <Text>{money(visit.bookingTotal, doc.currency)}</Text>
               </View>
               <View style={styles.totalRow}>

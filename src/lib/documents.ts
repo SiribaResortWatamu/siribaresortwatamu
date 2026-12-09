@@ -80,14 +80,13 @@ export function visitFigures(
 ): {
   payments: { label: string; amount: number }[];
   bookingTotal: number;
+  totalLabel: string;
   paid: number;
   balance: number;
 } | null {
   const s = doc.account_summary;
   if (!s || doc.doc_type === "quotation") return null;
-  // A receipt only takes this layout for a whole visit; a single booking's
-  // invoice shows its payments only once there are some.
-  if (doc.doc_type === "receipt" && (s.scope ?? "visit") !== "visit") return null;
+  // A single booking's document shows its payments only once there are some.
   if (s.scope === "booking" && s.payments.length === 0) return null;
   return {
     payments: s.payments.map((p) => ({
@@ -95,6 +94,7 @@ export function visitFigures(
       amount: p.amount,
     })),
     bookingTotal: s.total,
+    totalLabel: (s.scope ?? "visit") === "visit" ? "Total for all stays" : "Booking total",
     paid: s.paid,
     balance:
       doc.doc_type === "invoice" ? Math.max(0, round(Number(doc.total) - s.paid)) : s.balance,

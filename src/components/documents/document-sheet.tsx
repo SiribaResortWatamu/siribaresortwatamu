@@ -185,7 +185,7 @@ export function DocumentSheet({
           )}
           {visit && doc.doc_type === "receipt" && (
             <>
-              <Row label="Total for all stays" value={money(visit.bookingTotal)} />
+              <Row label={visit.totalLabel} value={money(visit.bookingTotal)} />
               <Row label="Paid to date" value={money(visit.paid)} />
               <Row
                 label="Balance"

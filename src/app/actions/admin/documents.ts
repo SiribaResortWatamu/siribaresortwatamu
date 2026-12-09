@@ -133,7 +133,7 @@ export async function saveDocument(
     const wantsVisit = formData.get("combined") === "1";
     const account = wantsVisit
       ? await getVisitAccount(v.bookingId)
-      : v.docType === "invoice"
+      : v.docType !== "quotation"
         ? await getBookingAccount(v.bookingId)
         : null;
     accountSummary = account?.summary ?? null;
@@ -177,7 +177,6 @@ async function refreshedAccount(
 ): Promise<AccountSummary | null> {
   if (!doc.booking_id) return doc.account_summary;
   const scope = doc.account_summary?.scope ?? (doc.account_summary ? "visit" : "booking");
-  if (scope === "booking" && doc.doc_type !== "invoice") return doc.account_summary;
   const account =
     scope === "visit"
       ? await getVisitAccount(doc.booking_id)
