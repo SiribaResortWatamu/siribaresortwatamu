@@ -120,7 +120,7 @@ export default async function GuestsPage({
                       )}
                     </Td>
                     <Td className="text-sm">
-                      <span className="block truncate">{guest.email}</span>
+                      <span className="block truncate">{guest.email ?? "No email"}</span>
                       {guest.phone && (
                         <span className="block text-xs text-ink-muted">
                           {guest.phone}

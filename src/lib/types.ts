@@ -126,7 +126,7 @@ export interface ApartmentWithPhotos extends Apartment {
 export interface Guest {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   whatsapp: string | null;
   country: string | null;
@@ -142,7 +142,7 @@ export interface Booking {
   apartment_id: string | null;
   apartment_name_snapshot: string;
   guest_name_snapshot: string;
-  guest_email_snapshot: string;
+  guest_email_snapshot: string | null;
   guest_phone_snapshot: string | null;
   check_in: string;
   check_out: string;

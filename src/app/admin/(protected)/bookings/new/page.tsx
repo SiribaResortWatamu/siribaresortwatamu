@@ -35,7 +35,7 @@ export default async function NewBookingPage({
         reference: b.booking_reference,
         apartmentId: b.apartment_id,
         name: b.guest_name_snapshot,
-        email: b.guest_email_snapshot,
+        email: b.guest_email_snapshot ?? "",
         phone: b.guest_phone_snapshot,
         guests: b.guests_count,
         source: b.source,

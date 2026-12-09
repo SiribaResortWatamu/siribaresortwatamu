@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -14,6 +14,8 @@ import {
   LogOut,
   Mail,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Sparkles,
   UserRound,
@@ -31,6 +33,8 @@ interface Badges {
   transfers: number;
   messages: number;
 }
+
+const COLLAPSE_KEY = "siriba:nav:collapsed";
 
 const GROUPS = [
   {
@@ -93,6 +97,29 @@ export function AdminNav({
 }) {
   const [open, setOpen] = useState(false);
 
+  // Desktop only: the menu can shrink to a rail of icons. The choice is kept
+  // in this browser, and read after mount so the first paint matches the server.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {
+      // Storage blocked: the menu simply starts expanded.
+    }
+  }, []);
+  function toggleCollapsed() {
+    setCollapsed((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+      } catch {
+        // Not persisted; still works for this visit.
+      }
+      return next;
+    });
+  }
+
   return (
     <>
       {/* Mobile bar */}
@@ -122,19 +149,46 @@ export function AdminNav({
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-line bg-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-line bg-white transition-[transform,width] duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
+          collapsed && "lg:w-[4.5rem]",
         )}
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-5">
-          <Link href="/admin" onClick={() => setOpen(false)}>
-            <p className="font-display text-base leading-tight font-semibold">
-              Siriba Resort
-            </p>
-            <p className="mt-0.5 text-[0.6rem] tracking-[0.2em] text-ink-muted uppercase">
-              Watamu · Dashboard
-            </p>
+        <div
+          className={cn(
+            "flex items-center justify-between border-b border-line px-5 py-5",
+            collapsed && "lg:flex-col lg:gap-3 lg:px-2",
+          )}
+        >
+          <Link href="/admin" onClick={() => setOpen(false)} title="Dashboard">
+            <span className={cn(collapsed && "lg:hidden")}>
+              <p className="font-display text-base leading-tight font-semibold">
+                Siriba Resort
+              </p>
+              <p className="mt-0.5 text-[0.6rem] tracking-[0.2em] text-ink-muted uppercase">
+                Watamu · Dashboard
+              </p>
+            </span>
+            {collapsed && (
+              <span className="hidden h-9 w-9 items-center justify-center rounded-lg bg-ocean font-display text-base font-semibold text-white lg:flex">
+                S
+              </span>
+            )}
           </Link>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand menu" : "Collapse menu"}
+            className="hidden h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-sand-deep lg:flex"
+          >
+            {collapsed ? (
+              <PanelLeftOpen size={18} strokeWidth={1.5} />
+            ) : (
+              <PanelLeftClose size={18} strokeWidth={1.5} />
+            )}
+          </button>
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -145,12 +199,18 @@ export function AdminNav({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4">
+        <nav className={cn("flex-1 overflow-y-auto px-3 py-4", collapsed && "lg:px-2")}>
           {GROUPS.map((group) => (
             <div key={group.title} className="mb-5">
-              <p className="px-3 pb-2 text-[0.62rem] font-medium tracking-[0.14em] text-ink-muted uppercase">
+              <p
+                className={cn(
+                  "px-3 pb-2 text-[0.62rem] font-medium tracking-[0.14em] text-ink-muted uppercase",
+                  collapsed && "lg:hidden",
+                )}
+              >
                 {group.title}
               </p>
+              {collapsed && <div className="mx-2 mb-2 hidden border-t border-line lg:block" />}
               <ul className="space-y-0.5">
                 {group.items.map((item) => (
                   <li key={item.href}>
@@ -164,6 +224,7 @@ export function AdminNav({
                           ? badges[item.badge as keyof Badges]
                           : undefined
                       }
+                      collapsed={collapsed}
                       onNavigate={() => setOpen(false)}
                     />
                   </li>
@@ -173,23 +234,35 @@ export function AdminNav({
           ))}
         </nav>
 
-        <div className="border-t border-line px-3 py-4">
-          <NotificationCenter />
+        <div className={cn("border-t border-line px-3 py-4", collapsed && "lg:px-2")}>
+          {/* Still mounted when collapsed so notifications keep arriving. */}
+          <div className={cn(collapsed && "lg:hidden")}>
+            <NotificationCenter />
+          </div>
           <a
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-sand-deep hover:text-ink"
+            title="View website"
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-sand-deep hover:text-ink",
+              collapsed && "lg:justify-center lg:px-0",
+            )}
           >
             <ExternalLink size={16} strokeWidth={1.5} />
-            View website
+            <span className={cn(collapsed && "lg:hidden")}>View website</span>
           </a>
 
-          <div className="mt-3 flex items-center gap-3 rounded-lg bg-sand px-3 py-2.5">
+          <div
+            className={cn(
+              "mt-3 flex items-center gap-3 rounded-lg bg-sand px-3 py-2.5",
+              collapsed && "lg:flex-col lg:gap-2 lg:px-1 lg:py-2",
+            )}
+          >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ocean text-xs font-medium text-white">
               {initials(user.fullName ?? user.email)}
             </span>
-            <div className="min-w-0 flex-1">
+            <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
               <p className="truncate text-xs font-medium">
                 {user.fullName ?? user.email}
               </p>
@@ -211,6 +284,7 @@ function NavLink({
   icon: Icon,
   exact,
   count,
+  collapsed,
   onNavigate,
 }: {
   href: string;
@@ -218,6 +292,7 @@ function NavLink({
   icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
   exact?: boolean;
   count?: number;
+  collapsed: boolean;
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
@@ -232,17 +307,24 @@ function NavLink({
     <Link
       href={href}
       onClick={onNavigate}
+      title={label}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+        "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+        collapsed && "lg:justify-center lg:px-0 lg:py-2.5",
         active
           ? "bg-ocean-soft font-medium text-ocean-dark"
           : "text-ink-muted hover:bg-sand-deep hover:text-ink",
       )}
     >
       <Icon size={16} strokeWidth={1.5} />
-      <span className="flex-1 truncate">{label}</span>
+      <span className={cn("flex-1 truncate", collapsed && "lg:hidden")}>{label}</span>
       {count !== undefined && count > 0 && (
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-terracotta px-1.5 text-[0.65rem] font-medium text-white tabular-nums">
+        <span
+          className={cn(
+            "flex h-5 min-w-5 items-center justify-center rounded-full bg-terracotta px-1.5 text-[0.65rem] font-medium text-white tabular-nums",
+            collapsed && "lg:absolute lg:top-0 lg:right-1 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[0.55rem]",
+          )}
+        >
           {count > 99 ? "99+" : count}
         </span>
       )}

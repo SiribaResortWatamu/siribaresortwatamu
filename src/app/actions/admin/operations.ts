@@ -325,21 +325,54 @@ export async function saveGuest(
   const id = String(formData.get("id") ?? "");
   if (!id) return actionError("Unknown guest.");
 
-  const { error } = await supabaseAdmin()
+  const name = String(formData.get("name") ?? "").trim();
+  if (name.length < 2) return actionError("Guest name is required.", { name: "Name is required" });
+
+  // Email is optional, but if given it has to look right.
+  const emailRaw = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (emailRaw && !z.email().safeParse(emailRaw).success) {
+    return actionError("That email does not look right.", { email: "Check the email address" });
+  }
+  const email = emailRaw || null;
+  const phone = textField(formData.get("phone"));
+
+  const db = supabaseAdmin();
+  const { error } = await db
     .from("guests")
     .update({
-      name: String(formData.get("name") ?? "").trim(),
-      phone: textField(formData.get("phone")),
+      name,
+      email,
+      phone,
       whatsapp: textField(formData.get("whatsapp")),
       country: textField(formData.get("country")),
       notes: textField(formData.get("notes")),
     })
     .eq("id", id);
 
-  if (error) return actionError(`Could not save: ${error.message}`);
+  if (error) {
+    // 23505 = unique violation on lower(email): another guest already has it.
+    return actionError(
+      error.code === "23505"
+        ? "Another guest already uses that email address."
+        : `Could not save: ${error.message}`,
+      error.code === "23505" ? { email: "Already used by another guest" } : undefined,
+    );
+  }
+
+  // Bookings keep their own copy of the guest's details, so carry the fix
+  // through. Issued invoices and receipts are deliberately left as they were.
+  await db
+    .from("bookings")
+    .update({
+      guest_name_snapshot: name,
+      guest_email_snapshot: email,
+      guest_phone_snapshot: phone,
+    })
+    .eq("guest_id", id);
 
   revalidatePath("/admin/guests");
   revalidatePath(`/admin/guests/${id}`);
+  revalidatePath("/admin/bookings");
 
   return actionSuccess("Guest updated");
 }

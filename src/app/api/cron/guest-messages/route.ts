@@ -56,6 +56,7 @@ export async function GET(request: Request) {
 
   let preArrivalSent = 0;
   for (const booking of (arrivingRows as Booking[]) ?? []) {
+    if (!booking.guest_email_snapshot) continue; // no email on file
     const claimed = await claim(booking.id, "pre_arrival");
     if (!claimed) continue;
 
@@ -110,6 +111,7 @@ export async function GET(request: Request) {
 
   let postStaySent = 0;
   for (const booking of (departedRows as Booking[]) ?? []) {
+    if (!booking.guest_email_snapshot) continue; // no email on file
     const claimed = await claim(booking.id, "post_stay");
     if (!claimed) continue;
 

@@ -10,7 +10,7 @@ import {
   FormSection,
   SubmitButton,
 } from "@/components/admin/form";
-import { formatDate, formatMoney, toDateKey } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { quoteStay } from "@/lib/pricing";
 import type { Apartment } from "@/lib/types";
 
@@ -69,7 +69,6 @@ export function NewBookingForm({
   const [state, formAction] = useActionState(createAdminBooking, IDLE);
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
-  const today = toDateKey(new Date());
   const [apartmentId, setApartmentId] = useState(
     apartments.find((a) => a.id === linkedFrom?.apartmentId)?.id ?? apartments[0]?.id ?? "",
   );
@@ -155,7 +154,6 @@ export function NewBookingForm({
                   type="date"
                   className="input"
                   required
-                  min={today}
                   value={checkIn}
                   onChange={(event) => setCheckIn(event.target.value)}
                 />
@@ -166,7 +164,7 @@ export function NewBookingForm({
                   type="date"
                   className="input"
                   required
-                  min={checkIn || today}
+                  min={checkIn || undefined}
                   value={checkOut}
                   onChange={(event) => setCheckOut(event.target.value)}
                 />
@@ -277,12 +275,11 @@ export function NewBookingForm({
             </AdminField>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <AdminField label="Email" required error={errors.email}>
+              <AdminField label="Email" hint="optional" error={errors.email}>
                 <input
                   name="email"
                   type="email"
                   className="input"
-                  required
                   defaultValue={linkedFrom?.email}
                 />
               </AdminField>

@@ -79,10 +79,11 @@ export default async function GuestDetailPage({
     <div className="space-y-6">
       <PageHeader
         title={guest.name}
-        subtitle={guest.email}
+        subtitle={guest.email ?? undefined}
         back={{ href: "/admin/guests", label: "Guests" }}
         actions={
           <div className="flex gap-2">
+            {guest.email && (
             <a
               href={`mailto:${guest.email}`}
               className="btn btn-outline btn-sm"
@@ -90,6 +91,7 @@ export default async function GuestDetailPage({
               <Mail size={14} strokeWidth={1.6} />
               Email
             </a>
+            )}
             {tel && (
               <a href={tel} className="btn btn-outline btn-sm">
                 <Phone size={14} strokeWidth={1.6} />

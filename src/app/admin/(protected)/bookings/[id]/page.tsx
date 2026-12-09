@@ -501,13 +501,14 @@ export default async function BookingDetailPage({
             <DescriptionList
               items={[
                 { label: "Name", value: booking.guest_name_snapshot },
-                { label: "Email", value: booking.guest_email_snapshot },
+                { label: "Email", value: booking.guest_email_snapshot ?? "—" },
                 { label: "Phone", value: booking.guest_phone_snapshot ?? "—" },
                 ...(guest?.country ? [{ label: "Country", value: guest.country }] : []),
               ]}
             />
 
             <div className="mt-5 flex flex-wrap gap-2">
+              {booking.guest_email_snapshot && (
               <a
                 href={`mailto:${booking.guest_email_snapshot}?subject=${encodeURIComponent(`Your booking ${booking.booking_reference}`)}`}
                 className="btn btn-outline btn-sm"
@@ -515,6 +516,7 @@ export default async function BookingDetailPage({
                 <Mail size={14} strokeWidth={1.6} />
                 Email
               </a>
+              )}
               {tel && (
                 <a href={tel} className="btn btn-outline btn-sm">
                   <Phone size={14} strokeWidth={1.6} />

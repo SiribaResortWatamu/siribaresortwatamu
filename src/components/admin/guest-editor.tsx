@@ -13,6 +13,7 @@ import type { Guest } from "@/lib/types";
 
 export function GuestEditor({ guest }: { guest: Guest }) {
   const [state, formAction] = useActionState(saveGuest, IDLE);
+  const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
   return (
     <form action={formAction} className="space-y-4">
@@ -21,14 +22,19 @@ export function GuestEditor({ guest }: { guest: Guest }) {
 
       <FormSection
         title="Guest details"
-        description="The email address identifies the guest across bookings and cannot be changed here."
+        description="Changes also update this guest's bookings. Invoices and receipts already issued are not changed."
       >
-        <AdminField label="Name">
+        <AdminField label="Name" error={errors.name}>
           <input name="name" className="input" defaultValue={guest.name} required />
         </AdminField>
 
-        <AdminField label="Email">
-          <input value={guest.email} readOnly className="input bg-sand/60" />
+        <AdminField label="Email" hint="optional" error={errors.email}>
+          <input
+            name="email"
+            type="email"
+            className="input"
+            defaultValue={guest.email ?? ""}
+          />
         </AdminField>
 
         <div className="grid gap-4 sm:grid-cols-2">

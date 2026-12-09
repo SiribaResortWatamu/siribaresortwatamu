@@ -56,7 +56,8 @@ const createSchema = z
     checkOut: isoDate,
     guests: z.coerce.number().int().min(1),
     name: z.string().trim().min(2, "Guest name is required"),
-    email: z.email("A valid email is required"),
+    // Optional for staff: walk-ins and phone bookings often have none.
+    email: z.union([z.literal(""), z.email("That email does not look right")]).optional(),
     phone: z.string().trim().max(40).optional().or(z.literal("")),
     source: z.enum(["website", "airbnb", "booking_com", "admin", "whatsapp", "other"]),
     bookingStatus: z.enum(["pending", "held", "confirmed"]),
@@ -144,7 +145,7 @@ export async function createAdminBooking(
 
   const guest = await upsertGuest({
     name: input.name,
-    email: input.email,
+    email: input.email || null,
     phone: input.phone || null,
   });
 
@@ -155,7 +156,7 @@ export async function createAdminBooking(
       apartment_id: apartment.id,
       apartment_name_snapshot: apartment.name,
       guest_name_snapshot: input.name,
-      guest_email_snapshot: input.email.toLowerCase(),
+      guest_email_snapshot: input.email ? input.email.toLowerCase() : null,
       guest_phone_snapshot: input.phone || null,
       check_in: input.checkIn,
       check_out: input.checkOut,
@@ -350,9 +351,12 @@ async function notifyGuestOfStatus(booking: Booking, status: "confirmed" | "canc
     },
   ];
 
+  const guestEmail = booking.guest_email_snapshot;
+  if (status === "confirmed" && !guestEmail) return; // no email on file
+
   if (status === "confirmed") {
     await sendMail({
-      to: booking.guest_email_snapshot,
+      to: guestEmail!,
       subject: `Your booking is confirmed — ${booking.booking_reference}`,
       heading: "Your booking is confirmed",
       intro: `Wonderful — your stay at Siriba Resort Watamu is confirmed. We look forward to welcoming you.`,
@@ -383,7 +387,8 @@ async function notifyGuestOfStatus(booking: Booking, status: "confirmed" | "canc
     });
   } else {
     await Promise.allSettled([
-      sendMail({
+      booking.guest_email_snapshot
+        ? sendMail({
         to: booking.guest_email_snapshot,
         subject: `Your booking has been cancelled — ${booking.booking_reference}`,
         heading: "Your booking has been cancelled",
@@ -394,7 +399,8 @@ async function notifyGuestOfStatus(booking: Booking, status: "confirmed" | "canc
           "If a refund is due under our cancellation policy, we will process it to the account the payment came from.",
           "If this was not what you intended, reply to this email and we will put it right.",
         ],
-      }),
+      })
+        : Promise.resolve(),
       settings?.owner_email
         ? sendMail({
             to: settings.owner_email,
@@ -473,7 +479,7 @@ export async function recordPayment(
   const currency = String(existingRow.currency);
   const balance = Number(existingRow.total_snapshot) - newTotalPaid;
 
-  if (formData.get("sendReceipt") === "on") {
+  if (formData.get("sendReceipt") === "on" && existingRow.guest_email_snapshot) {
     await sendMail({
       to: String(existingRow.guest_email_snapshot),
       subject: `Payment received — ${existingRow.booking_reference}`,
@@ -660,17 +666,20 @@ export async function syncCalendarsNow(): Promise<void> {
 // ---------------------------------------------------------------------
 async function upsertGuest(input: {
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
 }): Promise<string | null> {
   const db = supabaseAdmin();
-  const email = input.email.trim().toLowerCase();
+  const email = input.email ? input.email.trim().toLowerCase() : null;
 
-  const { data: existing } = await db
-    .from("guests")
-    .select("id")
-    .ilike("email", email)
-    .maybeSingle();
+  // With an email, that identifies the guest. Without one, a guest with the
+  // same name and phone is the same person; otherwise it is a new guest.
+  const lookup = email
+    ? db.from("guests").select("id").ilike("email", email)
+    : input.phone
+      ? db.from("guests").select("id").ilike("name", input.name).eq("phone", input.phone)
+      : null;
+  const { data: existing } = lookup ? await lookup.limit(1).maybeSingle() : { data: null };
 
   if (existing) return existing.id as string;
 
