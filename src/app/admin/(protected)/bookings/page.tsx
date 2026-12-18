@@ -63,9 +63,9 @@ const VIEW_FILTERS = [
 export default async function AdminBookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; filter?: string; q?: string }>;
+  searchParams: Promise<{ status?: string; filter?: string; q?: string; deleted?: string }>;
 }) {
-  const { status = "", filter = "", q = "" } = await searchParams;
+  const { status = "", filter = "", q = "", deleted } = await searchParams;
   const today = format(new Date(), "yyyy-MM-dd");
 
   let query = supabaseAdmin().from("bookings").select("*");
@@ -127,12 +127,23 @@ export default async function AdminBookingsPage({
         title="Bookings"
         subtitle="Every stay, from every source, in one list."
         actions={
+          <>
+          <Link href="/admin/bookings/deleted" className="btn btn-outline btn-sm">
+            Deletion log
+          </Link>
           <Link href="/admin/bookings/new" className="btn btn-primary btn-sm">
             <Plus size={15} strokeWidth={2} />
             New Booking
           </Link>
+          </>
         }
       />
+
+      {deleted && (
+        <p className="rounded-xl bg-[#dff0e4] px-4 py-3.5 text-sm text-[#1f6b3a]">
+          Booking deleted and recorded in the deletion log.
+        </p>
+      )}
 
       {/* Filters -------------------------------------------------------- */}
       <div className="space-y-3">

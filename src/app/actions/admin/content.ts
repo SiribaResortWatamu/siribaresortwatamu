@@ -146,6 +146,30 @@ export async function saveApartment(
   };
 
   const db = supabaseAdmin();
+
+  // One channel calendar belongs to one apartment. The same link on two
+  // apartments would make every reservation block both of them.
+  const { data: others } = await db
+    .from("apartments")
+    .select("id, name, airbnb_ical_url, booking_com_ical_url");
+  const norm = (u: string | null | undefined) => (u ?? "").trim().toLowerCase();
+  const clash = (field: "airbnb_ical_url" | "booking_com_ical_url") => {
+    const mine = norm(record[field]);
+    if (!mine) return null;
+    return (others ?? []).find((o) => o.id !== id && norm(o[field]) === mine) ?? null;
+  };
+  const airbnbClash = clash("airbnb_ical_url");
+  const bookingClash = clash("booking_com_ical_url");
+  if (airbnbClash || bookingClash) {
+    const fieldErrors: Record<string, string> = {};
+    if (airbnbClash) fieldErrors.airbnb_ical_url = `Already used by ${airbnbClash.name}`;
+    if (bookingClash) fieldErrors.booking_com_ical_url = `Already used by ${bookingClash.name}`;
+    return actionError(
+      "Each apartment needs its own channel calendar link. Using the same link on two apartments would block both whenever one is reserved.",
+      fieldErrors,
+    );
+  }
+
   let apartmentId = id;
 
   if (apartmentId) {

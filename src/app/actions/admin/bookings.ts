@@ -307,12 +307,22 @@ export async function setBookingStatus(formData: FormData): Promise<void> {
   }
   if (status.data === "cancelled") patch.cancelled_at = now;
 
-  const { data } = await db
+  const { data, error } = await db
     .from("bookings")
     .update(patch)
     .eq("id", id)
     .select("*")
     .maybeSingle();
+
+  // Tell the admin why instead of silently doing nothing, e.g. when another
+  // booking or a block already occupies these dates.
+  if (error) {
+    const clash = error.code === "23P01" || /unavailable|overlap|conflict/i.test(error.message);
+    const reason = clash
+      ? "These dates are already taken by another booking or a block, so this booking cannot go back on the calendar. Change or remove the clashing entry first."
+      : `Could not change the status: ${error.message}`;
+    redirect(`/admin/bookings/${id}?statusError=${encodeURIComponent(reason)}`);
+  }
 
   const booking = data as Booking | null;
 
@@ -508,6 +518,68 @@ export async function recordPayment(
         ? `${formatMoney(balance, currency)} still outstanding.`
         : "This booking is paid in full.",
   });
+}
+
+/**
+ * Permanently delete a booking. A reason is required and the deletion is
+ * written to the activity log first, with enough detail to know afterwards
+ * what was removed, why, and by whom. A booking that still has payments
+ * recorded cannot be deleted: removing it would silently erase income from
+ * the reports, so those payments must be removed deliberately first.
+ */
+export async function deleteBooking(formData: FormData): Promise<void> {
+  const admin = await requireAdmin();
+
+  const id = String(formData.get("id") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
+  if (!id) return;
+
+  const back = (msg: string): never =>
+    redirect(`/admin/bookings/${id}?statusError=${encodeURIComponent(msg)}`);
+
+  if (reason.length < 5) back("Please give a reason (at least a few words) before deleting a booking.");
+
+  const db = supabaseAdmin();
+  const { data } = await db.from("bookings").select("*").eq("id", id).maybeSingle();
+  const booking = data as Booking | null;
+  if (!booking) redirect("/admin/bookings");
+
+  const { count } = await db
+    .from("booking_payments")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_id", id);
+  if ((count ?? 0) > 0) {
+    back(
+      "This booking has payments recorded. Remove them first (under Payments received) so the income reports stay correct, then delete the booking.",
+    );
+  }
+
+  const detail = [
+    `Reason: ${reason}`,
+    `${booking.apartment_name_snapshot}, ${formatDate(booking.check_in)} to ${formatDate(booking.check_out)}`,
+    `Guest: ${booking.guest_name_snapshot}`,
+    `Total ${formatMoney(booking.total_snapshot, booking.currency)}`,
+    `Status ${booking.booking_status}, source ${booking.source}`,
+    `Deleted by ${admin.fullName ?? admin.email}`,
+  ].join(" · ");
+
+  // Log first: if this fails the booking stays, so nothing vanishes unrecorded.
+  const { error: logError } = await db.from("activity_log").insert({
+    kind: "booking_deleted",
+    title: `Booking ${booking.booking_reference} (${booking.guest_name_snapshot}) deleted`,
+    detail,
+    entity_type: "booking",
+    entity_id: null,
+  });
+  if (logError) back(`Could not record the deletion, so nothing was deleted: ${logError.message}`);
+
+  const { error } = await db.from("bookings").delete().eq("id", id);
+  if (error) back(`Could not delete the booking: ${error.message}`);
+
+  revalidatePath("/admin/bookings");
+  revalidatePath("/admin/calendar");
+  revalidatePath("/admin");
+  redirect("/admin/bookings?deleted=1");
 }
 
 /** Remove a payment entered by mistake; the booking's totals follow. */

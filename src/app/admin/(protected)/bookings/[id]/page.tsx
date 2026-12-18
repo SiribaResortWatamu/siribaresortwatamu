@@ -13,6 +13,7 @@ import { BookingEditor, PaymentForm } from "@/components/admin/booking-editors";
 import { SubmitButton } from "@/components/admin/form";
 import { SourceDocuments } from "@/components/admin/source-documents";
 import {
+  deleteBooking,
   deletePayment,
   setBookingStatus,
   setPaymentStatus,
@@ -34,10 +35,10 @@ export default async function BookingDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; statusError?: string }>;
 }) {
   const { id } = await params;
-  const { created } = await searchParams;
+  const { created, statusError } = await searchParams;
   const db = supabaseAdmin();
 
   const { data } = await db
@@ -172,6 +173,15 @@ export default async function BookingDetailPage({
         </div>
       )}
 
+      {statusError && (
+        <p
+          role="alert"
+          className="rounded-xl bg-[#f6dcd6] px-4 py-3.5 text-sm text-[#a3402c]"
+        >
+          {statusError.slice(0, 300)}
+        </p>
+      )}
+
       {created && (
         <p className="rounded-xl bg-[#dff0e4] px-4 py-3.5 text-sm text-[#1f6b3a]">
           Booking created.
@@ -281,6 +291,41 @@ export default async function BookingDetailPage({
             <p className="basis-full text-xs text-ink-muted">
               Payment status is normally worked out from what has been paid. Use
               this for a refund, which cannot be inferred.
+            </p>
+          </form>
+        </details>
+
+        <details className="mt-3 border-t border-line pt-4">
+          <summary className="cursor-pointer py-1 text-sm text-[#a3402c]">
+            Delete this booking
+          </summary>
+          <form action={deleteBooking} className="mt-3 space-y-3">
+            <input type="hidden" name="id" value={booking.id} />
+            <div>
+              <label className="field-label" htmlFor="delete-reason">
+                Reason for deleting
+              </label>
+              <textarea
+                id="delete-reason"
+                name="reason"
+                rows={2}
+                required
+                minLength={5}
+                maxLength={300}
+                className="textarea"
+                placeholder="e.g. Duplicate entry, test booking, entered on the wrong date"
+              />
+            </div>
+            <SubmitButton
+              variant="danger"
+              confirm="Permanently delete this booking? This cannot be undone. The deletion and your reason are kept in the log."
+            >
+              Delete booking
+            </SubmitButton>
+            <p className="text-xs text-ink-muted">
+              Deleting removes the booking for good and frees its dates. Prefer{" "}
+              <strong>Decline</strong> if the guest simply isn&apos;t coming. A booking with payments
+              recorded cannot be deleted until those are removed.
             </p>
           </form>
         </details>

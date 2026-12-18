@@ -262,6 +262,7 @@ export function ApartmentForm({
           >
             <AdminField
               label="Airbnb calendar URL"
+              error={errors.airbnb_ical_url}
               hint="Airbnb → Listing → Availability → Sync calendars → Export"
             >
               <input
@@ -273,7 +274,7 @@ export function ApartmentForm({
               />
             </AdminField>
 
-            <AdminField label="Booking.com calendar URL">
+            <AdminField label="Booking.com calendar URL" error={errors.booking_com_ical_url}>
               <input
                 name="booking_com_ical_url"
                 type="url"
