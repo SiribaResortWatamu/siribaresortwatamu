@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
 import { Download, Plus } from "lucide-react";
@@ -195,41 +196,41 @@ export default async function ReportsPage({
             </label>
             <label className="text-xs text-ink-muted">
               Method
-              <select name="method" defaultValue={params.method ?? ""} className="select mt-1">
+              <Select name="method" defaultValue={params.method ?? ""} className="select mt-1">
                 <option value="">All</option>
                 {methods.map((m) => (
                   <option key={m}>{m}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-xs text-ink-muted">
               Accommodation
-              <select name="apartment" defaultValue={params.apartment ?? ""} className="select mt-1">
+              <Select name="apartment" defaultValue={params.apartment ?? ""} className="select mt-1">
                 <option value="">All</option>
                 {apartments.map((a) => (
                   <option key={a}>{a}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-xs text-ink-muted">
               Source
-              <select name="source" defaultValue={params.source ?? ""} className="select mt-1">
+              <Select name="source" defaultValue={params.source ?? ""} className="select mt-1">
                 <option value="">All</option>
                 {sources.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-xs text-ink-muted">
               Type
-              <select name="kind" defaultValue={params.kind ?? ""} className="select mt-1">
+              <Select name="kind" defaultValue={params.kind ?? ""} className="select mt-1">
                 <option value="">All</option>
                 {KIND_OPTIONS.map((k) => (
                   <option key={k.value} value={k.value}>
                     {k.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="text-xs text-ink-muted sm:col-span-2 lg:col-span-3">
               Search

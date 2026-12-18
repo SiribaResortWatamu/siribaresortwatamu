@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useEffect, useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { CheckCircle2, Loader2, TriangleAlert } from "lucide-react";
@@ -305,11 +306,11 @@ export function StatusSelect({
   name?: string;
 }) {
   return (
-    <select name={name} defaultValue={defaultValue} className="select">
+    <Select name={name} defaultValue={defaultValue} className="select">
       <option value="draft">Draft — not on the website yet</option>
       <option value="published">Published — live on the website</option>
       <option value="hidden">Hidden — off the website, kept for later</option>
       <option value="archived">Archived — retired, history preserved</option>
-    </select>
+    </Select>
   );
 }

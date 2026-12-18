@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useEffect, useRef } from "react";
 import { recordChannelPayment, recordOtherIncome } from "@/app/actions/admin/payments";
 import { IDLE } from "@/lib/action-state";
@@ -27,11 +28,11 @@ function CurrencyField({ defaultValue, error }: { defaultValue: string; error?: 
   const options = CURRENCIES.includes(defaultValue) ? CURRENCIES : [...CURRENCIES, defaultValue];
   return (
     <AdminField label="Currency" error={error}>
-      <select name="currency" className="select" defaultValue={defaultValue}>
+      <Select name="currency" className="select" defaultValue={defaultValue}>
         {options.map((code) => (
           <option key={code}>{code}</option>
         ))}
-      </select>
+      </Select>
     </AdminField>
   );
 }
@@ -153,11 +154,11 @@ export function OtherIncomeForm({ defaultCurrency }: { defaultCurrency: string }
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <AdminField label="Category" required error={errors.category}>
-            <select name="category" className="select" defaultValue={OTHER_INCOME_CATEGORIES[0]}>
+            <Select name="category" className="select" defaultValue={OTHER_INCOME_CATEGORIES[0]}>
               {OTHER_INCOME_CATEGORIES.map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </Select>
           </AdminField>
           <AdminField label="Who paid / for what" required error={errors.label}>
             <input name="label" className="input" required placeholder="e.g. John, Diani day trip" />

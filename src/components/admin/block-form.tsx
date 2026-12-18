@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useState } from "react";
 import { CalendarOff } from "lucide-react";
 import { createBlock } from "@/app/actions/admin/bookings";
@@ -59,12 +60,12 @@ export function BlockForm({
         </div>
 
         <AdminField label="Reason">
-          <select name="reason" defaultValue="maintenance" className="select">
+          <Select name="reason" defaultValue="maintenance" className="select">
             <option value="maintenance">Maintenance</option>
             <option value="owner_stay">Owner stay</option>
             <option value="private_event">Private event</option>
             <option value="other">Other</option>
-          </select>
+          </Select>
         </AdminField>
 
         {apartment ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
@@ -115,7 +116,7 @@ export function TransferBookingForm({
 
         <div className="grid gap-4 @sm:grid-cols-2">
           <Field label="Passengers" error={errors.passengers}>
-            <select
+            <Select
               name="passengers"
               className="select"
               value={passengers}
@@ -128,7 +129,7 @@ export function TransferBookingForm({
                   </option>
                 ),
               )}
-            </select>
+            </Select>
           </Field>
           <Field label="Luggage items" error={errors.luggage}>
             <input

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { recordPayment, updateBooking } from "@/app/actions/admin/bookings";
 import { IDLE } from "@/lib/action-state";
+import { Select } from "@/components/ui/select";
 import {
   AdminField,
   FormFeedback,
@@ -12,7 +13,19 @@ import {
 import { formatMoney, toDateKey } from "@/lib/format";
 import type { Booking, PaymentKind } from "@/lib/types";
 
-export function BookingEditor({ booking }: { booking: Booking }) {
+export interface ApartmentChoice {
+  id: string;
+  name: string;
+  currency: string;
+}
+
+export function BookingEditor({
+  booking,
+  apartments = [],
+}: {
+  booking: Booking;
+  apartments?: ApartmentChoice[];
+}) {
   const [state, formAction] = useActionState(updateBooking, IDLE);
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
 
@@ -23,8 +36,28 @@ export function BookingEditor({ booking }: { booking: Booking }) {
 
       <FormSection
         title="Edit booking"
-        description="Moving the dates re-prices the stay unless you set a total."
+        description="Moving the dates or the accommodation re-prices the stay unless you set a different total."
       >
+        {apartments.length > 0 && (
+          <AdminField
+            label="Accommodation"
+            error={errors.apartmentId}
+            hint="changing it keeps the guest, payments and documents, and re-prices the stay"
+          >
+            <Select
+              name="apartmentId"
+              className="select"
+              defaultValue={booking.apartment_id ?? ""}
+            >
+              {apartments.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.currency})
+                </option>
+              ))}
+            </Select>
+          </AdminField>
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2">
           <AdminField label="Check-in" error={errors.checkIn}>
             <input
@@ -67,7 +100,7 @@ export function BookingEditor({ booking }: { booking: Booking }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <AdminField
             label={`Total (${booking.currency})`}
-            hint="blank recalculates from the rate"
+            hint="change it only for a negotiated price"
           >
             <input
               name="total"

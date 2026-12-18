@@ -205,7 +205,7 @@ export default async function AdminBookingsPage({
                 ),
               )}
             </ul>
-            <div className="hidden md:block">
+            <div className="bookings-table hidden md:block">
               <TableWrap>
                 <thead>
                   <tr>
@@ -215,7 +215,6 @@ export default async function AdminBookingsPage({
                     <Th>Dates</Th>
                     <Th align="right">Total</Th>
                     <Th align="right">Balance</Th>
-                    <Th>Payment</Th>
                     <Th>Status</Th>
                     <Th />
                   </tr>
@@ -288,10 +287,10 @@ export default async function AdminBookingsPage({
                           )}
                         </Td>
                         <Td>
-                          <StatusPill status={booking.payment_status} />
-                        </Td>
-                        <Td>
-                          <StatusPill status={booking.booking_status} />
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusPill status={booking.booking_status} />
+                            <StatusPill status={booking.payment_status} />
+                          </div>
                         </Td>
                         <Td align="right">
                           <Link
@@ -556,14 +555,14 @@ function ChannelRow({ stay }: { stay: ChannelStay }) {
             ))}
       </Td>
       <Td>
-        {stay.received.length > 0 ? (
-          <Tag tone="green">Payout recorded</Tag>
-        ) : (
-          <span className="text-xs text-ink-muted">Awaiting payout</span>
-        )}
-      </Td>
-      <Td>
-        <Tag tone="ocean">Reserved</Tag>
+        <div className="flex flex-col items-start gap-1">
+          <Tag tone="ocean">Reserved</Tag>
+          {stay.received.length > 0 ? (
+            <Tag tone="green">Payout recorded</Tag>
+          ) : (
+            <span className="text-xs text-ink-muted">Awaiting payout</span>
+          )}
+        </div>
       </Td>
       <Td align="right">
         <Link

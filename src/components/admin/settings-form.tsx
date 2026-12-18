@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState } from "react";
 import { saveSettings } from "@/app/actions/admin/operations";
 import { IDLE } from "@/lib/action-state";
@@ -138,7 +139,7 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminField label="Default currency">
-                <select
+                <Select
                   name="default_currency"
                   defaultValue={settings.default_currency}
                   className="select"
@@ -147,7 +148,7 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
                   <option value="USD">USD</option>
                   <option value="EUR">EUR</option>
                   <option value="GBP">GBP</option>
-                </select>
+                </Select>
               </AdminField>
               <AdminField
                 label="Hold duration (hours)"

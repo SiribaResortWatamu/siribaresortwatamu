@@ -232,43 +232,91 @@ export async function updateBooking(
     });
   }
 
-  // Re-price from the apartment whenever the dates move, unless staff have
-  // set an explicit total.
+  // Moving to a different accommodation keeps the booking, its guest, its
+  // payments and its documents; only the room, its rate and the price change.
+  const requestedApartmentId = String(formData.get("apartmentId") ?? existing.apartment_id ?? "");
+  const apartmentChanged =
+    requestedApartmentId !== "" && requestedApartmentId !== (existing.apartment_id ?? "");
+
   const { data: apartmentRow } = await db
     .from("apartments")
     .select("*")
-    .eq("id", existing.apartment_id ?? "")
+    .eq("id", apartmentChanged ? requestedApartmentId : (existing.apartment_id ?? ""))
     .maybeSingle();
 
   const apartment = apartmentRow as Apartment | null;
+  if (apartmentChanged && !apartment) return actionError("That accommodation no longer exists.");
+
+  const guestsCount = Math.max(1, numberField(formData.get("guests"), existing.guests_count));
+
+  if (apartmentChanged && apartment) {
+    if (guestsCount > apartment.max_guests) {
+      return actionError(
+        `${apartment.name} sleeps up to ${apartment.max_guests} guests, and this booking has ${guestsCount}.`,
+        { apartmentId: `Sleeps ${apartment.max_guests}` },
+      );
+    }
+    if (apartment.currency !== existing.currency) {
+      const { count } = await db
+        .from("booking_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("booking_id", id);
+      if ((count ?? 0) > 0) {
+        return actionError(
+          `${apartment.name} is priced in ${apartment.currency} but this booking is in ${existing.currency} and already has payments recorded. Remove the payments first, or pick an accommodation priced in ${existing.currency}.`,
+          { apartmentId: "Different currency" },
+        );
+      }
+    }
+  }
+
+  // Re-price whenever the dates or the accommodation change, unless staff
+  // typed a different total than the one already on the booking.
   const datesChanged = checkIn !== existing.check_in || checkOut !== existing.check_out;
 
   const overrideTotal = formData.get("total");
-  const hasOverride = typeof overrideTotal === "string" && overrideTotal.trim() !== "";
+  const typedTotal =
+    typeof overrideTotal === "string" && overrideTotal.trim() !== ""
+      ? Math.max(0, numberField(overrideTotal))
+      : null;
+  const hasOverride = typedTotal !== null && typedTotal !== Number(existing.total_snapshot);
 
   let total = existing.total_snapshot;
   let rate = existing.rate_snapshot;
   let cleaning = existing.cleaning_fee_snapshot;
+  let currency = existing.currency;
+  let quotedDeposit: number | null = null;
 
-  if (hasOverride) {
-    total = Math.max(0, numberField(overrideTotal));
-  } else if (datesChanged && apartment) {
+  if (apartment && (datesChanged || apartmentChanged)) {
     const quote = quoteStay(apartment, checkIn, checkOut);
-    total = quote.total;
     rate = quote.rate;
     cleaning = quote.cleaningFee;
+    total = quote.total;
+    if (apartmentChanged) {
+      currency = quote.currency;
+      quotedDeposit = quote.depositRequired;
+    }
   }
+  if (hasOverride) total = typedTotal;
+
+  const typedDeposit = Math.max(0, numberField(formData.get("deposit")));
+  const depositUntouched = typedDeposit === Number(existing.deposit_required);
+  const deposit = quotedDeposit !== null && depositUntouched ? quotedDeposit : typedDeposit;
 
   const { error } = await db
     .from("bookings")
     .update({
+      ...(apartmentChanged && apartment
+        ? { apartment_id: apartment.id, apartment_name_snapshot: apartment.name }
+        : {}),
+      currency,
       check_in: checkIn,
       check_out: checkOut,
-      guests_count: Math.max(1, numberField(formData.get("guests"), existing.guests_count)),
+      guests_count: guestsCount,
       rate_snapshot: rate,
       cleaning_fee_snapshot: cleaning,
       total_snapshot: total,
-      deposit_required: Math.max(0, numberField(formData.get("deposit"))),
+      deposit_required: deposit,
       special_requests: textField(formData.get("specialRequests")),
       notes: textField(formData.get("notes")),
       guest_phone_snapshot: textField(formData.get("phone")),
@@ -281,7 +329,12 @@ export async function updateBooking(
   revalidatePath("/admin/bookings");
   revalidatePath("/admin/calendar");
 
-  return actionSuccess("Booking updated");
+  return actionSuccess(
+    apartmentChanged && apartment ? `Moved to ${apartment.name}` : "Booking updated",
+    apartmentChanged
+      ? { detail: "The price was recalculated from the new accommodation's rate." }
+      : undefined,
+  );
 }
 
 // =====================================================================

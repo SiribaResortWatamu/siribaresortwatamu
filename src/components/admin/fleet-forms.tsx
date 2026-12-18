@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState } from "react";
 import Link from "next/link";
 import { saveDriver, saveVehicle } from "@/app/actions/admin/operations";
@@ -85,7 +86,7 @@ export function DriverForm({
             />
           </AdminField>
           <AdminField label="Usual vehicle">
-            <select
+            <Select
               name="vehicle_id"
               defaultValue={driver?.vehicle_id ?? ""}
               className="select"
@@ -96,19 +97,19 @@ export function DriverForm({
                   {vehicle.name} — {vehicle.registration}
                 </option>
               ))}
-            </select>
+            </Select>
           </AdminField>
         </div>
 
         <AdminField label="Status">
-          <select
+          <Select
             name="status"
             defaultValue={driver?.status ?? "active"}
             className="select"
           >
             <option value="active">Active — available for jobs</option>
             <option value="inactive">Inactive — not currently driving</option>
-          </select>
+          </Select>
         </AdminField>
 
         <AdminField label="Notes">
@@ -165,7 +166,7 @@ export function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
             />
           </AdminField>
           <AdminField label="Type">
-            <select
+            <Select
               name="vehicle_type"
               defaultValue={vehicle?.vehicle_type ?? "Saloon"}
               className="select"
@@ -175,7 +176,7 @@ export function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                   {type}
                 </option>
               ))}
-            </select>
+            </Select>
           </AdminField>
         </div>
 
@@ -201,14 +202,14 @@ export function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
         </div>
 
         <AdminField label="Status">
-          <select
+          <Select
             name="status"
             defaultValue={vehicle?.status ?? "active"}
             className="select"
           >
             <option value="active">Active — in service</option>
             <option value="inactive">Inactive — off the road</option>
-          </select>
+          </Select>
         </AdminField>
 
         <div className="flex gap-2">

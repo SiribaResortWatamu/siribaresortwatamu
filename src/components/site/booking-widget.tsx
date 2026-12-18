@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useMemo, useState } from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
@@ -223,13 +224,13 @@ export function BookingWidget({
       {/* Guest details -------------------------------------------------- */}
       <div className="space-y-4 px-6 py-6">
         <Field label="Guests" error={errors.guests}>
-          <select name="guests" defaultValue="2" className="select" required>
+          <Select name="guests" defaultValue="2" className="select" required>
             {Array.from({ length: apartment.max_guests }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>
                 {n} {n === 1 ? "guest" : "guests"}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <Field label="Full name" error={errors.name}>

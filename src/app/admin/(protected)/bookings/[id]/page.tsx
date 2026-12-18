@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CalendarPlus, Clock, Mail, Phone } from "lucide-react";
@@ -65,6 +66,24 @@ export default async function BookingDetailPage({
           .limit(5)
       : Promise.resolve({ data: [] }),
   ]);
+
+  const { data: apartmentRows } = await db
+    .from("apartments")
+    .select("id, name, currency, status")
+    .neq("status", "archived")
+    .order("display_order")
+    .order("name");
+  const apartmentChoices = (
+    (apartmentRows as { id: string; name: string; currency: string }[]) ?? []
+  ).map(({ id, name, currency }) => ({ id, name, currency }));
+  // Keep the booking's own room selectable even if it has since been archived.
+  if (booking.apartment_id && !apartmentChoices.some((a) => a.id === booking.apartment_id)) {
+    apartmentChoices.unshift({
+      id: booking.apartment_id,
+      name: booking.apartment_name_snapshot,
+      currency: booking.currency,
+    });
+  }
 
   const guest = guestRow as Guest | null;
   const history = (historyRows as Booking[]) ?? [];
@@ -272,7 +291,7 @@ export default async function BookingDetailPage({
             <input type="hidden" name="id" value={booking.id} />
             <div>
               <label className="field-label">Status</label>
-              <select
+              <Select
                 name="paymentStatus"
                 defaultValue={
                   booking.payment_status === "deposit_required"
@@ -285,7 +304,7 @@ export default async function BookingDetailPage({
                 <option value="partially_paid">Deposit paid</option>
                 <option value="paid">Fully paid</option>
                 <option value="refunded">Refunded</option>
-              </select>
+              </Select>
             </div>
             <SubmitButton variant="outline">Set</SubmitButton>
             <p className="basis-full text-xs text-ink-muted">
@@ -766,7 +785,7 @@ export default async function BookingDetailPage({
             />
           </div>
           <div className="order-8 lg:order-none">
-            <BookingEditor booking={booking} />
+            <BookingEditor booking={booking} apartments={apartmentChoices} />
           </div>
         </div>
       </div>

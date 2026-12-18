@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -60,7 +61,7 @@ export function SafariForm({ safari }: { safari?: SafariWithDetail }) {
                 />
               </AdminField>
               <AdminField label="Safari type">
-                <select
+                <Select
                   name="safari_type"
                   defaultValue={safari?.safari_type ?? "Group Safari"}
                   className="select"
@@ -70,7 +71,7 @@ export function SafariForm({ safari }: { safari?: SafariWithDetail }) {
                       {type}
                     </option>
                   ))}
-                </select>
+                </Select>
               </AdminField>
             </div>
 
@@ -133,7 +134,7 @@ export function SafariForm({ safari }: { safari?: SafariWithDetail }) {
                 />
               </AdminField>
               <AdminField label="Currency">
-                <select
+                <Select
                   name="currency"
                   defaultValue={safari?.currency ?? "USD"}
                   className="select"
@@ -142,10 +143,10 @@ export function SafariForm({ safari }: { safari?: SafariWithDetail }) {
                   <option value="KES">KES</option>
                   <option value="EUR">EUR</option>
                   <option value="GBP">GBP</option>
-                </select>
+                </Select>
               </AdminField>
               <AdminField label="How to show it">
-                <select
+                <Select
                   name="price_display_mode"
                   defaultValue={safari?.price_display_mode ?? "from_price"}
                   className="select"
@@ -153,7 +154,7 @@ export function SafariForm({ safari }: { safari?: SafariWithDetail }) {
                   <option value="from_price">From this price</option>
                   <option value="show_price">Exact price</option>
                   <option value="on_enquiry">Price on enquiry</option>
-                </select>
+                </Select>
               </AdminField>
             </div>
           </FormSection>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -66,7 +67,7 @@ export function TransferForm({ transfer }: { transfer?: TransferWithPhotos }) {
             />
 
             <AdminField label="Service type">
-              <select
+              <Select
                 name="service_type"
                 defaultValue={transfer?.service_type ?? "Airport Transfer"}
                 className="select"
@@ -76,7 +77,7 @@ export function TransferForm({ transfer }: { transfer?: TransferWithPhotos }) {
                     {type}
                   </option>
                 ))}
-              </select>
+              </Select>
             </AdminField>
 
             <AdminField label="Short description" hint="used on cards">
@@ -163,7 +164,7 @@ export function TransferForm({ transfer }: { transfer?: TransferWithPhotos }) {
             description="Transfer totals are worked out on the server from these figures."
           >
             <AdminField label="Pricing method">
-              <select
+              <Select
                 name="pricing_method"
                 value={method}
                 onChange={(event) => setMethod(event.target.value as PricingMethod)}
@@ -174,7 +175,7 @@ export function TransferForm({ transfer }: { transfer?: TransferWithPhotos }) {
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </Select>
               {selected && (
                 <p className="mt-1 text-xs text-ink-muted">{selected.hint}</p>
               )}
@@ -193,7 +194,7 @@ export function TransferForm({ transfer }: { transfer?: TransferWithPhotos }) {
                   />
                 </AdminField>
                 <AdminField label="Currency">
-                  <select
+                  <Select
                     name="currency"
                     defaultValue={transfer?.currency ?? "KES"}
                     className="select"
@@ -202,7 +203,7 @@ export function TransferForm({ transfer }: { transfer?: TransferWithPhotos }) {
                     <option value="USD">USD</option>
                     <option value="EUR">EUR</option>
                     <option value="GBP">GBP</option>
-                  </select>
+                  </Select>
                 </AdminField>
               </div>
             )}

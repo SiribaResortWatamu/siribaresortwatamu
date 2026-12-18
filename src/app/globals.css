@@ -289,6 +289,50 @@
     padding-right: 2.25rem;
   }
 
+  /* Any dropdown without the .select class still gets the house look. */
+  select:not(.select) {
+    width: 100%;
+    background-color: #fff;
+    border: 1px solid var(--color-line);
+    border-radius: 0.65rem;
+    padding: 0.7rem 2.25rem 0.7rem 0.9rem;
+    font-size: 0.9375rem;
+    font-family: inherit;
+    font-weight: 300;
+    color: var(--color-ink);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%236b6459' stroke-width='1.5' d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+    transition: border-color 0.2s var(--ease-soft), box-shadow 0.2s var(--ease-soft);
+  }
+  select:not(.select):focus {
+    outline: none;
+    border-color: var(--color-ocean);
+    box-shadow: 0 0 0 3px var(--color-ocean-soft);
+  }
+  select:disabled { opacity: 0.6; cursor: not-allowed; }
+  /* The open list: as close to the theme as the browser allows. */
+  select { color-scheme: light; cursor: pointer; }
+  select option {
+    background-color: #fff;
+    color: var(--color-ink);
+    font-family: inherit;
+    padding: 0.5rem 0.75rem;
+  }
+  select option:checked { background-color: var(--color-ocean-soft); }
+
+  /* No up/down spinner arrows in number boxes (prices, amounts, counts). */
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
   .field-error {
     font-size: 0.8125rem;
     color: #b4402c;
@@ -480,5 +524,25 @@
 @media (max-width: 767px) {
   .btn-sm {
     min-height: 2.75rem;
+  }
+}
+
+/* Bookings table on desktop: tighter cells so every column fits, and the
+   action column stays pinned to the right edge if the window is still narrow. */
+@media (min-width: 768px) {
+  .bookings-table th,
+  .bookings-table td {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+  .bookings-table th:last-child,
+  .bookings-table td:last-child {
+    position: sticky;
+    right: 0;
+    background-color: #fff;
+    box-shadow: -8px 0 8px -8px rgba(31, 42, 46, 0.18);
+  }
+  .bookings-table tr.bg-sand\/40 td:last-child {
+    background-color: color-mix(in srgb, var(--color-sand) 40%, #fff);
   }
 }

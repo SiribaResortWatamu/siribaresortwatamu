@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState } from "react";
 import { updateSafariEnquiry } from "@/app/actions/admin/operations";
 import { IDLE } from "@/lib/action-state";
@@ -21,14 +22,14 @@ export function EnquiryEditor({ enquiry }: { enquiry: SafariEnquiry }) {
 
       <FormSection title="Progress" description="Where this enquiry has got to.">
         <AdminField label="Status">
-          <select name="status" defaultValue={enquiry.status} className="select">
+          <Select name="status" defaultValue={enquiry.status} className="select">
             <option value="new">New — not looked at yet</option>
             <option value="contacted">Contacted — we have replied</option>
             <option value="quoted">Quoted — price sent</option>
             <option value="confirmed">Confirmed — they are going</option>
             <option value="completed">Completed — trip has happened</option>
             <option value="cancelled">Declined</option>
-          </select>
+          </Select>
         </AdminField>
 
         <div className="grid gap-4 sm:grid-cols-2">

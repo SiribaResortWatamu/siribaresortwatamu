@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { saveDocument } from "@/app/actions/admin/documents";
@@ -131,7 +132,7 @@ export function DocumentEditor({ values }: { values: EditorValues }) {
       <FormSection title={`${label.singular} details`}>
         <div className="grid gap-4 @xl:grid-cols-3">
           <AdminField label="Currency" required error={errors.currency}>
-            <select
+            <Select
               name="currency"
               className="select"
               required
@@ -143,7 +144,7 @@ export function DocumentEditor({ values }: { values: EditorValues }) {
                   {code} — {name}
                 </option>
               ))}
-            </select>
+            </Select>
           </AdminField>
           <AdminField label="Date" error={errors.issueDate}>
             <input
@@ -172,7 +173,7 @@ export function DocumentEditor({ values }: { values: EditorValues }) {
         {isReceipt && (
           <div className="grid gap-4 @xl:grid-cols-3">
             <AdminField label="Payment method">
-              <select
+              <Select
                 name="paymentMethod"
                 className="select"
                 defaultValue={values.paymentMethod}
@@ -181,7 +182,7 @@ export function DocumentEditor({ values }: { values: EditorValues }) {
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m}>{m}</option>
                 ))}
-              </select>
+              </Select>
             </AdminField>
             <AdminField label="Reference" hint="M-Pesa code, cheque no.">
               <input

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useState } from "react";
 import { updateTransferRequest } from "@/app/actions/admin/operations";
 import { IDLE } from "@/lib/action-state";
@@ -34,7 +35,7 @@ export function TransferRequestEditor({
 
       <FormSection title="Dispatch" description="Who is driving, and in what.">
         <AdminField label="Driver">
-          <select
+          <Select
             name="driverId"
             value={driverId}
             onChange={(event) => setDriverId(event.target.value)}
@@ -47,11 +48,11 @@ export function TransferRequestEditor({
                 {driver.status === "inactive" ? " (inactive)" : ""}
               </option>
             ))}
-          </select>
+          </Select>
         </AdminField>
 
         <AdminField label="Vehicle">
-          <select
+          <Select
             name="vehicleId"
             defaultValue={request.vehicle_id ?? selectedDriver?.vehicle_id ?? ""}
             className="select"
@@ -62,7 +63,7 @@ export function TransferRequestEditor({
                 {vehicle.name} — {vehicle.registration} ({vehicle.capacity} pax)
               </option>
             ))}
-          </select>
+          </Select>
         </AdminField>
 
         <AdminField label="Pick-up time">
@@ -75,7 +76,7 @@ export function TransferRequestEditor({
         </AdminField>
 
         <AdminField label="Status">
-          <select
+          <Select
             name="status"
             defaultValue={request.booking_status}
             className="select"
@@ -86,7 +87,7 @@ export function TransferRequestEditor({
             <option value="in_progress">In progress</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Declined</option>
-          </select>
+          </Select>
         </AdminField>
 
         {driverId && (

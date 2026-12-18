@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -80,7 +81,7 @@ export function ApartmentForm({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <AdminField label="Property type">
-                <select
+                <Select
                   name="property_type"
                   defaultValue={apartment?.property_type ?? "Apartment"}
                   className="select"
@@ -90,7 +91,7 @@ export function ApartmentForm({
                       {type}
                     </option>
                   ))}
-                </select>
+                </Select>
               </AdminField>
 
               <AdminField label="Location" hint="shown under the title">
@@ -187,7 +188,7 @@ export function ApartmentForm({
                 />
               </AdminField>
               <AdminField label="Currency">
-                <select
+                <Select
                   name="currency"
                   defaultValue={apartment?.currency ?? "KES"}
                   className="select"
@@ -196,7 +197,7 @@ export function ApartmentForm({
                   <option value="USD">USD</option>
                   <option value="EUR">EUR</option>
                   <option value="GBP">GBP</option>
-                </select>
+                </Select>
               </AdminField>
               <AdminField label="Cleaning fee" hint="added once per stay">
                 <input
@@ -340,7 +341,7 @@ export function ApartmentForm({
             </AdminField>
 
             <AdminField label="Housekeeping">
-              <select
+              <Select
                 name="housekeeping"
                 defaultValue={apartment?.housekeeping ?? "available"}
                 className="select"
@@ -350,7 +351,7 @@ export function ApartmentForm({
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </AdminField>
 
             <AdminField label="Display order" hint="lower numbers appear first">

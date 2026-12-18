@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
 import { createAdminBooking } from "@/app/actions/admin/bookings";
@@ -131,7 +132,7 @@ export function NewBookingForm({
         <div className="space-y-6">
           <FormSection title="Stay">
             <AdminField label="Accommodation" required error={errors.apartmentId}>
-              <select
+              <Select
                 name="apartmentId"
                 value={apartmentId}
                 onChange={(event) => setApartmentId(event.target.value)}
@@ -144,7 +145,7 @@ export function NewBookingForm({
                     {option.status !== "published" ? ` (${option.status})` : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
             </AdminField>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -170,7 +171,7 @@ export function NewBookingForm({
                 />
               </AdminField>
               <AdminField label="Guests" required error={errors.guests}>
-                <select name="guests" defaultValue={String(linkedFrom?.guests ?? 2)} className="select">
+                <Select name="guests" defaultValue={String(linkedFrom?.guests ?? 2)} className="select">
                   {Array.from(
                     { length: apartment?.max_guests ?? 8 },
                     (_, i) => i + 1,
@@ -179,7 +180,7 @@ export function NewBookingForm({
                       {n}
                     </option>
                   ))}
-                </select>
+                </Select>
               </AdminField>
             </div>
 
@@ -306,22 +307,22 @@ export function NewBookingForm({
         <aside className="space-y-6 lg:sticky lg:top-6">
           <FormSection title="Booking details">
             <AdminField label="Where did it come from?">
-              <select name="source" defaultValue={linkedFrom?.source ?? "admin"} className="select">
+              <Select name="source" defaultValue={linkedFrom?.source ?? "admin"} className="select">
                 <option value="admin">Added by staff</option>
                 <option value="whatsapp">WhatsApp</option>
                 <option value="website">Website</option>
                 <option value="airbnb">Airbnb</option>
                 <option value="booking_com">Booking.com</option>
                 <option value="other">Other</option>
-              </select>
+              </Select>
             </AdminField>
 
             <AdminField label="Status">
-              <select name="bookingStatus" defaultValue="confirmed" className="select">
+              <Select name="bookingStatus" defaultValue="confirmed" className="select">
                 <option value="confirmed">Confirmed</option>
                 <option value="pending">Pending</option>
                 <option value="held">Held</option>
-              </select>
+              </Select>
             </AdminField>
 
             <AdminField
