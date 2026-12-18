@@ -139,12 +139,16 @@ export function CalendarGrid({
   const days = eachDayOfInterval({ start: rangeStart, end: rangeEnd });
   const today = new Date();
 
-  // A fixed column width keeps a month readable; the grid scrolls sideways.
+  // On a desktop the days share whatever width there is, so a whole month fits
+  // without scrolling. Phones keep a readable minimum width and scroll sideways.
   const dayWidth = days.length > 20 ? 2.25 : 4.5;
 
   return (
     <div className="overflow-x-auto">
-      <div style={{ minWidth: `${11 + days.length * dayWidth}rem` }}>
+      <div
+        className="min-w-[var(--cal-min)] lg:min-w-0"
+        style={{ "--cal-min": `${11 + days.length * dayWidth}rem` } as React.CSSProperties}
+      >
         {/* Header ---------------------------------------------------- */}
         <div className="flex border-b border-line">
           <div className="sticky left-0 z-20 w-24 shrink-0 bg-white px-2 py-2.5 sm:w-44 sm:px-4 text-[0.7rem] font-medium tracking-[0.08em] text-ink-muted uppercase">
@@ -154,9 +158,8 @@ export function CalendarGrid({
             {days.map((day) => (
               <div
                 key={day.toISOString()}
-                style={{ width: `${dayWidth}rem` }}
                 className={cn(
-                  "shrink-0 border-l border-line/60 py-2 text-center",
+                  "min-w-0 flex-1 border-l border-line/60 py-2 text-center",
                   isWeekend(day) && "bg-sand-deep/50",
                   isSameDay(day, today) && "bg-ocean-soft",
                 )}
@@ -203,9 +206,8 @@ export function CalendarGrid({
                   {days.map((day) => (
                     <div
                       key={day.toISOString()}
-                      style={{ width: `${dayWidth}rem` }}
                       className={cn(
-                        "h-14 shrink-0 border-l border-line/60",
+                        "h-14 min-w-0 flex-1 border-l border-line/60",
                         isWeekend(day) && "bg-sand-deep/40",
                         isSameDay(day, today) && "bg-ocean-soft/40",
                       )}
@@ -215,7 +217,7 @@ export function CalendarGrid({
 
                 {/* Occupancy bars float above the cells */}
                 {rowSegments.map((segment) => {
-                  const placement = place(segment, days, dayWidth);
+                  const placement = place(segment, days);
                   if (!placement) return null;
 
                   const content = (
@@ -267,11 +269,10 @@ export function CalendarGrid({
   );
 }
 
-/** Clip a segment to the visible window and convert it to left/width in rem. */
+/** Clip a segment to the visible window and convert it to left/width as a share of the row. */
 function place(
   segment: CalendarSegment,
   days: Date[],
-  dayWidth: number,
 ): { left: string; width: string } | null {
   const first = days[0];
   const last = days[days.length - 1];
@@ -287,8 +288,8 @@ function place(
   if (span <= 0) return null;
 
   return {
-    left: `${startIndex * dayWidth + 0.125}rem`,
-    width: `${span * dayWidth - 0.25}rem`,
+    left: `calc(${(startIndex / days.length) * 100}% + 0.125rem)`,
+    width: `calc(${(span / days.length) * 100}% - 0.25rem)`,
   };
 }
 
