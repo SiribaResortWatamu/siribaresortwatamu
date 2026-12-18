@@ -298,16 +298,6 @@ export async function setBookingStatus(formData: FormData): Promise<void> {
   if (!id || !status.success) return;
 
   const db = supabaseAdmin();
-  if (status.data === "cancelled") {
-    const { data: existingRow } = await db
-      .from("bookings")
-      .select("source")
-      .eq("id", id)
-      .maybeSingle();
-
-    if (!existingRow || existingRow.source !== "website") return;
-  }
-
   const now = new Date().toISOString();
 
   const patch: Record<string, unknown> = { booking_status: status.data };
@@ -390,10 +380,10 @@ async function notifyGuestOfStatus(booking: Booking, status: "confirmed" | "canc
       booking.guest_email_snapshot
         ? sendMail({
         to: booking.guest_email_snapshot,
-        subject: `Your booking has been cancelled — ${booking.booking_reference}`,
-        heading: "Your booking has been cancelled",
+        subject: `Your booking has been declined — ${booking.booking_reference}`,
+        heading: "Your booking has been declined",
         intro:
-          "We are sorry to see this one go. Your booking has been cancelled and the dates released.",
+          "We are sorry — we are unable to go ahead with this booking, and the dates have been released.",
         rows,
         body: [
           "If a refund is due under our cancellation policy, we will process it to the account the payment came from.",
@@ -434,7 +424,7 @@ export async function recordPayment(
   const db = supabaseAdmin();
   const { data: existingRow } = await db
     .from("bookings")
-    .select("amount_paid, total_snapshot, currency, booking_reference, guest_email_snapshot, guest_name_snapshot, apartment_name_snapshot")
+    .select("stay_group_id, amount_paid, total_snapshot, currency, booking_reference, guest_email_snapshot, guest_name_snapshot, apartment_name_snapshot")
     .eq("id", id)
     .maybeSingle();
 
@@ -453,17 +443,21 @@ export async function recordPayment(
 
   // Each payment is its own ledger row; a database trigger keeps
   // bookings.amount_paid equal to their sum.
-  const { error } = await db.from("booking_payments").insert({
-    booking_id: id,
-    amount,
-    kind,
-    method,
-    reference,
-    paid_on: paidOn,
-    notes,
-  });
+  const { data: inserted, error } = await db
+    .from("booking_payments")
+    .insert({
+      booking_id: id,
+      amount,
+      kind,
+      method,
+      reference,
+      paid_on: paidOn,
+      notes,
+    })
+    .select("id")
+    .single();
 
-  if (error) return actionError(`Could not record the payment: ${error.message}`);
+  if (error || !inserted) return actionError(`Could not record the payment: ${error?.message ?? "unknown error"}`);
 
   // Latest payment details, kept on the booking for the receipt documents.
   await db
@@ -501,6 +495,12 @@ export async function recordPayment(
   revalidatePath(`/admin/bookings/${id}`);
   revalidatePath("/admin/bookings");
   revalidatePath("/admin");
+
+  // "Record and issue receipt": straight on to the receipt for this payment.
+  if (formData.get("issueReceipt") === "1") {
+    const group = existingRow.stay_group_id ? "&group=1" : "";
+    redirect(`/admin/documents/new?type=receipt&booking=${id}&payment=${inserted.id}${group}`);
+  }
 
   return actionSuccess("Payment recorded", {
     detail:

@@ -27,7 +27,7 @@ export function EnquiryEditor({ enquiry }: { enquiry: SafariEnquiry }) {
             <option value="quoted">Quoted — price sent</option>
             <option value="confirmed">Confirmed — they are going</option>
             <option value="completed">Completed — trip has happened</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="cancelled">Declined</option>
           </select>
         </AdminField>
 

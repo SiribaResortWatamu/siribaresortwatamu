@@ -12,7 +12,7 @@ const COLUMN = {
 } as const;
 
 /**
- * Quotations, invoices and receipts raised from one booking, transfer or
+ * Invoices and receipts (and any older quotations) raised from one booking, transfer or
  * enquiry, with shortcuts to make the next one pre-filled from that record.
  */
 export async function SourceDocuments({
@@ -39,9 +39,9 @@ export async function SourceDocuments({
   >[];
 
   return (
-    <Panel title="Documents" description="Quotes, invoices and receipts for this.">
+    <Panel title="Documents" description="Invoices and receipts for this.">
       <div className="flex flex-wrap gap-2">
-        {(["quotation", "invoice", "receipt"] as const).map((type) => (
+        {(["invoice", "receipt"] as const).map((type) => (
           <Link
             key={type}
             href={`/admin/documents/new?type=${type}&${param}=${id}`}
@@ -55,7 +55,7 @@ export async function SourceDocuments({
       {combined && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <span className="text-xs text-ink-muted">All linked stays on one:</span>
-          {(["quotation", "invoice", "receipt"] as const).map((type) => (
+          {(["invoice", "receipt"] as const).map((type) => (
             <Link
               key={type}
               href={`/admin/documents/new?type=${type}&${param}=${id}&group=1`}

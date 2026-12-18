@@ -220,6 +220,23 @@ const STATUS_TONES: Record<string, Tone> = {
   inactive: "neutral",
 };
 
+/**
+ * What each stored status is called on screen. The database keeps its
+ * original values; these are the words used everywhere a status is shown.
+ */
+const STATUS_LABELS: Record<string, string> = {
+  held: "Pending",
+  cancelled: "Declined",
+  // Payment: four states in all. "Deposit required" simply means unpaid.
+  deposit_required: "Unpaid",
+  partially_paid: "Deposit paid",
+  paid: "Fully paid",
+};
+
+export function statusLabel(status: string | null | undefined): string {
+  return (status && STATUS_LABELS[status]) || humanise(status);
+}
+
 export function StatusPill({
   status,
   className,
@@ -229,7 +246,7 @@ export function StatusPill({
 }) {
   if (!status) return <span className="text-ink-muted">—</span>;
   const tone = STATUS_TONES[status] ?? "neutral";
-  return <span className={cn("pill", TONES[tone], className)}>{humanise(status)}</span>;
+  return <span className={cn("pill", TONES[tone], className)}>{statusLabel(status)}</span>;
 }
 
 export function Tag({

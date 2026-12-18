@@ -23,7 +23,7 @@ const FILTERS: { value: string; label: string }[] = [
   { value: "quoted", label: "Quoted" },
   { value: "confirmed", label: "Confirmed" },
   { value: "completed", label: "Completed" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "cancelled", label: "Declined" },
   { value: "all", label: "All" },
 ];
 

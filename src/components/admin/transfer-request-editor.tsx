@@ -85,7 +85,7 @@ export function TransferRequestEditor({
             <option value="driver_assigned">Driver assigned</option>
             <option value="in_progress">In progress</option>
             <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="cancelled">Declined</option>
           </select>
         </AdminField>
 

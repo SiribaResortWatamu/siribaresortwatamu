@@ -252,7 +252,17 @@ export function PaymentForm({ booking }: { booking: Booking }) {
           </span>
         </label>
 
-        <SubmitButton className="w-full">Record payment</SubmitButton>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <SubmitButton className="w-full">Record payment</SubmitButton>
+          <SubmitButton
+            className="w-full"
+            variant="outline"
+            name="issueReceipt"
+            value="1"
+          >
+            Record and issue receipt
+          </SubmitButton>
+        </div>
       </FormSection>
     </form>
   );

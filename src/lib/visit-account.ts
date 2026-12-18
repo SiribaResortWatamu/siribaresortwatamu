@@ -17,18 +17,25 @@ export interface VisitAccount {
  * ledger. Returns null when the booking has no linked stays, so callers fall
  * back to an ordinary single-booking document.
  */
-export async function getVisitAccount(bookingId: string): Promise<VisitAccount | null> {
-  return getAccount(bookingId, "visit");
+export async function getVisitAccount(
+  bookingId: string,
+  asOfPaymentId?: string,
+): Promise<VisitAccount | null> {
+  return getAccount(bookingId, "visit", asOfPaymentId);
 }
 
 /** The same figures for a single booking on its own. */
-export async function getBookingAccount(bookingId: string): Promise<VisitAccount | null> {
-  return getAccount(bookingId, "booking");
+export async function getBookingAccount(
+  bookingId: string,
+  asOfPaymentId?: string,
+): Promise<VisitAccount | null> {
+  return getAccount(bookingId, "booking", asOfPaymentId);
 }
 
 async function getAccount(
   bookingId: string,
   scope: "booking" | "visit",
+  asOfPaymentId?: string,
 ): Promise<VisitAccount | null> {
   const db = supabaseAdmin();
 
@@ -60,7 +67,12 @@ async function getAccount(
     .in("booking_id", stays.map((s) => s.id))
     .order("paid_on")
     .order("created_at");
-  const payments = (rows as BookingPayment[]) ?? [];
+  let payments = (rows as BookingPayment[]) ?? [];
+
+  // A receipt for one payment shows the account as it was right after that
+  // payment: later payments are left out, so the balance never changes.
+  const asOfIndex = asOfPaymentId ? payments.findIndex((p) => p.id === asOfPaymentId) : -1;
+  if (asOfIndex >= 0) payments = payments.slice(0, asOfIndex + 1);
 
   const total = round(stays.reduce((n, s) => n + Number(s.total_snapshot), 0));
   const paid = round(payments.reduce((n, p) => n + Number(p.amount), 0));
@@ -69,6 +81,7 @@ async function getAccount(
     stays,
     summary: {
       scope,
+      ...(asOfIndex >= 0 ? { asOfPaymentId } : {}),
       total,
       depositRequired: round(stays.reduce((n, s) => n + Number(s.deposit_required), 0)),
       paid,

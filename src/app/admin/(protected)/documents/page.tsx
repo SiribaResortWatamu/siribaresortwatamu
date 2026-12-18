@@ -19,7 +19,7 @@ export const metadata = { title: "Documents" };
 
 const TYPE_FILTERS = [
   { value: "", label: "All" },
-  { value: "quotation", label: "Quotations" },
+  { value: "quotation", label: "Old quotations" },
   { value: "invoice", label: "Invoices" },
   { value: "receipt", label: "Receipts" },
 ];
@@ -54,14 +54,14 @@ export default async function DocumentsPage({
     <div className="space-y-6">
       <PageHeader
         title="Documents"
-        subtitle="Quotations, invoices and receipts."
+        subtitle="Invoices and receipts."
         actions={
           <>
-            {(["quotation", "invoice", "receipt"] as const).map((t) => (
+            {(["invoice", "receipt"] as const).map((t) => (
               <Link
                 key={t}
                 href={`/admin/documents/new?type=${t}`}
-                className={cn("btn btn-sm", t === "quotation" ? "btn-primary" : "btn-outline")}
+                className={cn("btn btn-sm", t === "invoice" ? "btn-primary" : "btn-outline")}
               >
                 <Plus size={15} strokeWidth={2} />
                 {DOCUMENT_LABELS[t].singular}

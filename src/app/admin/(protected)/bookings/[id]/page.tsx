@@ -215,18 +215,17 @@ export default async function BookingDetailPage({
                 variant="primary"
               />
             )}
-          {booking.source === "website" &&
-            ["pending", "held", "confirmed"].includes(
-              booking.booking_status,
-            ) && (
-              <StatusAction
-                id={booking.id}
-                status="cancelled"
-                label="Cancel"
-                variant="danger"
-                confirm="Cancel this booking? The guest will be emailed and the dates released."
-              />
-            )}
+          {["pending", "held", "confirmed"].includes(
+            booking.booking_status,
+          ) && (
+            <StatusAction
+              id={booking.id}
+              status="cancelled"
+              label="Decline"
+              variant="danger"
+              confirm="Decline this booking? The dates are released, and the guest is emailed if we have their address."
+            />
+          )}
           {booking.booking_status === "confirmed" && (
             <>
               <StatusAction
@@ -265,13 +264,16 @@ export default async function BookingDetailPage({
               <label className="field-label">Status</label>
               <select
                 name="paymentStatus"
-                defaultValue={booking.payment_status}
+                defaultValue={
+                  booking.payment_status === "deposit_required"
+                    ? "unpaid"
+                    : booking.payment_status
+                }
                 className="select sm:w-56"
               >
                 <option value="unpaid">Unpaid</option>
-                <option value="deposit_required">Deposit required</option>
-                <option value="partially_paid">Partially paid</option>
-                <option value="paid">Paid</option>
+                <option value="partially_paid">Deposit paid</option>
+                <option value="paid">Fully paid</option>
                 <option value="refunded">Refunded</option>
               </select>
             </div>
@@ -328,7 +330,7 @@ export default async function BookingDetailPage({
                 ...(booking.cancelled_at
                   ? [
                       {
-                        label: "Cancelled",
+                        label: "Declined",
                         value: formatDateTime(booking.cancelled_at),
                       },
                     ]
@@ -568,22 +570,34 @@ export default async function BookingDetailPage({
                           </span>
                         )}
                       </div>
-                      {p.booking_id === booking.id && (
-                        <form action={deletePayment}>
-                          <input type="hidden" name="paymentId" value={p.id} />
-                          <input
-                            type="hidden"
-                            name="bookingId"
-                            value={booking.id}
-                          />
-                          <button
-                            type="submit"
-                            className="px-1 py-2 text-xs text-ink-muted underline-offset-2 hover:text-[#a3402c] hover:underline"
-                          >
-                            Remove
-                          </button>
-                        </form>
-                      )}
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Link
+                          href={`/admin/documents/new?type=receipt&booking=${p.booking_id}&payment=${p.id}${hasLinkedStays ? "&group=1" : ""}`}
+                          className="btn btn-outline btn-sm"
+                        >
+                          Issue receipt
+                        </Link>
+                        {p.booking_id === booking.id && (
+                          <form action={deletePayment}>
+                            <input
+                              type="hidden"
+                              name="paymentId"
+                              value={p.id}
+                            />
+                            <input
+                              type="hidden"
+                              name="bookingId"
+                              value={booking.id}
+                            />
+                            <button
+                              type="submit"
+                              className="px-1 py-2 text-xs text-ink-muted underline-offset-2 hover:text-[#a3402c] hover:underline"
+                            >
+                              Remove
+                            </button>
+                          </form>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>

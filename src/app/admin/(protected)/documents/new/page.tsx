@@ -12,9 +12,13 @@ import {
   type DocumentDraft,
 } from "@/lib/documents";
 import { getSettings } from "@/lib/data/settings";
-import { getVisitAccount, receiptLinesFromSummary } from "@/lib/visit-account";
+import {
+  getBookingAccount,
+  getVisitAccount,
+  receiptLinesFromSummary,
+} from "@/lib/visit-account";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import type { Booking, SafariEnquiry, TransferBooking } from "@/lib/types";
+import type { Booking, BookingPayment, SafariEnquiry, TransferBooking } from "@/lib/types";
 
 export const metadata = { title: "New document" };
 
@@ -27,10 +31,14 @@ export default async function NewDocumentPage({
     transfer?: string;
     enquiry?: string;
     group?: string;
+    payment?: string;
   }>;
 }) {
-  const { type, booking, transfer, enquiry, group } = await searchParams;
-  if (!isDocumentType(type)) notFound();
+  const { type: requested, booking, transfer, enquiry, group, payment: paymentParam } =
+    await searchParams;
+  if (!isDocumentType(requested)) notFound();
+  // New quotations are no longer offered: an old link starts an invoice.
+  const type = requested === "quotation" ? "invoice" : requested;
 
   const db = supabaseAdmin();
   const settings = await getSettings();
@@ -40,6 +48,7 @@ export default async function NewDocumentPage({
   let paid = 0;
   let payment: { method: string; reference: string; date: string } | null = null;
   let combined = false;
+  let fromPayment: BookingPayment | null = null;
 
   if (isId(booking)) {
     const { data } = await db.from("bookings").select("*").eq("id", booking!).maybeSingle();
@@ -73,6 +82,21 @@ export default async function NewDocumentPage({
         reference: b.payment_reference ?? "",
         date: b.payment_date ?? "",
       };
+
+      // A receipt for one recorded payment: that payment's amount, date,
+      // method and reference, with the account frozen as it stood then.
+      if (type === "receipt" && isId(paymentParam)) {
+        const { data: row } = await db
+          .from("booking_payments")
+          .select("*")
+          .eq("id", paymentParam!)
+          .maybeSingle();
+        const p = row as BookingPayment | null;
+        if (p && p.booking_id) {
+          fromPayment = p;
+          payment = { method: p.method ?? "", reference: p.reference ?? "", date: p.paid_on };
+        }
+      }
     }
   } else if (isId(transfer)) {
     const { data } = await db
@@ -98,7 +122,25 @@ export default async function NewDocumentPage({
   // A receipt records money that has actually arrived, so when it starts
   // from a booking the line is the amount already paid, not the whole price.
   let lines = draft?.lines ?? [];
-  if (type === "receipt" && draft && !combined && (booking || transfer)) {
+  if (fromPayment && draft) {
+    const account = combined
+      ? await getVisitAccount(booking!, fromPayment.id)
+      : await getBookingAccount(booking!, fromPayment.id);
+    const settled = account ? account.summary.balance <= 0 : false;
+    lines = [
+      {
+        description: `${
+          fromPayment.kind === "deposit"
+            ? "Deposit received"
+            : settled
+              ? "Final payment received — paid in full"
+              : "Payment received"
+        } — ${draft.notes ?? "booking"}`,
+        quantity: 1,
+        unit_price: Number(fromPayment.amount),
+      },
+    ];
+  } else if (type === "receipt" && draft && !combined && (booking || transfer)) {
     lines = [
       {
         description: `Payment received — ${draft.notes ?? "booking"}`,
@@ -123,13 +165,10 @@ export default async function NewDocumentPage({
     discount: 0,
     notes: draft?.notes ?? "",
     terms:
-      type === "invoice"
-        ? (settings?.payment_instructions ?? "")
-        : type === "quotation"
-          ? (settings?.booking_terms ?? "")
-          : "",
+      type === "invoice" ? (settings?.payment_instructions ?? "") : "",
     lines,
     combined,
+    paymentId: fromPayment?.id,
     links: {
       bookingId: draft?.link.booking_id,
       transferBookingId: draft?.link.transfer_booking_id,

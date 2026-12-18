@@ -63,6 +63,22 @@ export function paidAgainst(receipts: Pick<BillingDocument, "total" | "status">[
   );
 }
 
+/**
+ * The two ways a guest can settle an invoice, for the invoice to spell out:
+ * everything now, or a deposit to confirm with the rest due later. Null when
+ * there is no deposit to offer, or it has already been paid.
+ */
+export function invoiceOptions(
+  doc: Pick<BillingDocument, "doc_type" | "total" | "account_summary">,
+): { deposit: number; balanceAfterDeposit: number } | null {
+  const s = doc.account_summary;
+  if (doc.doc_type !== "invoice" || !s) return null;
+  const deposit = round(Number(s.depositRequired));
+  const total = round(Number(doc.total));
+  if (deposit <= 0 || deposit >= total || s.paid >= deposit) return null;
+  return { deposit, balanceAfterDeposit: round(total - deposit) };
+}
+
 export const PAYMENT_KIND_LABEL: Record<PaymentKind, string> = {
   deposit: "Deposit",
   balance: "Balance payment",
@@ -87,7 +103,7 @@ export function visitFigures(
   const s = doc.account_summary;
   if (!s || doc.doc_type === "quotation") return null;
   // A single booking's document shows its payments only once there are some.
-  if (s.scope === "booking" && s.payments.length === 0) return null;
+  if (s.scope === "booking" && s.payments.length === 0 && !s.asOfPaymentId) return null;
   return {
     payments: s.payments.map((p) => ({
       label: `${PAYMENT_KIND_LABEL[p.kind]} · ${formatDate(p.date)}${p.method ? ` · ${p.method}` : ""}${s.scope === "visit" ? ` (${p.bookingReference})` : ""}`,

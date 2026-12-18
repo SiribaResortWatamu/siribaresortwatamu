@@ -1,4 +1,10 @@
-import { DOCUMENT_LABELS, invoiceBalance, lineTotal, visitFigures } from "@/lib/documents";
+import {
+  DOCUMENT_LABELS,
+  invoiceBalance,
+  invoiceOptions,
+  lineTotal,
+  visitFigures,
+} from "@/lib/documents";
 import { formatDate, formatMoney } from "@/lib/format";
 import { resolveImage } from "@/lib/images";
 import type { BillingDocument, SiteSettings } from "@/lib/types";
@@ -31,6 +37,7 @@ export function DocumentSheet({
 
   const { paid, balance } = invoiceBalance(doc, parent, receipts);
   const visit = visitFigures(doc);
+  const options = invoiceOptions(doc);
 
   const dateLabel =
     doc.doc_type === "quotation" ? "Valid until" : doc.doc_type === "invoice" ? "Due" : null;
@@ -193,6 +200,14 @@ export function DocumentSheet({
                 strong
               />
             </>
+          )}
+          {options && (
+            <div className="mt-4 space-y-1.5 rounded-lg border border-line bg-sand/40 p-3 text-[0.8rem]">
+              <p className="font-medium">Ways to pay</p>
+              <Row label="Pay in full" value={money(Number(doc.total))} />
+              <Row label="Or a deposit to confirm" value={money(options.deposit)} />
+              <Row label="Balance before arrival" value={money(options.balanceAfterDeposit)} />
+            </div>
           )}
           {!visit && doc.doc_type === "invoice" && paid > 0 && (
             <>

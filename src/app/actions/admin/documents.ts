@@ -56,6 +56,8 @@ const saveSchema = z.object({
   safariEnquiryId: optionalId,
   guestId: optionalId,
   parentId: optionalId,
+  /** A receipt raised from one recorded payment. */
+  paymentId: optionalId,
 });
 
 export async function saveDocument(
@@ -131,10 +133,12 @@ export async function saveDocument(
   let accountSummary: AccountSummary | null = null;
   if (!v.id && v.bookingId) {
     const wantsVisit = formData.get("combined") === "1";
+    // A receipt from one payment is frozen at that payment.
+    const asOf = v.docType === "receipt" ? v.paymentId : undefined;
     const account = wantsVisit
-      ? await getVisitAccount(v.bookingId)
+      ? await getVisitAccount(v.bookingId, asOf)
       : v.docType !== "quotation"
-        ? await getBookingAccount(v.bookingId)
+        ? await getBookingAccount(v.bookingId, asOf)
         : null;
     accountSummary = account?.summary ?? null;
   }
@@ -177,6 +181,9 @@ async function refreshedAccount(
 ): Promise<AccountSummary | null> {
   if (!doc.booking_id) return doc.account_summary;
   const scope = doc.account_summary?.scope ?? (doc.account_summary ? "visit" : "booking");
+  // A receipt raised from a payment stays exactly as it was at that payment.
+  const asOf = doc.account_summary?.asOfPaymentId;
+  if (asOf) return doc.account_summary;
   const account =
     scope === "visit"
       ? await getVisitAccount(doc.booking_id)

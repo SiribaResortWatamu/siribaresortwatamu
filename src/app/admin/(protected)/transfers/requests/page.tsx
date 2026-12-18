@@ -22,7 +22,7 @@ const FILTERS = [
   { value: "confirmed", label: "Confirmed" },
   { value: "driver_assigned", label: "Driver assigned" },
   { value: "completed", label: "Completed" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "cancelled", label: "Declined" },
   { value: "all", label: "All" },
 ];
 

@@ -48,7 +48,7 @@ const STATUS_FILTERS = [
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
   { value: "completed", label: "Completed" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "cancelled", label: "Declined" },
 ];
 
 const VIEW_FILTERS = [

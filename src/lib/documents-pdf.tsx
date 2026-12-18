@@ -10,7 +10,13 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { DOCUMENT_LABELS, invoiceBalance, lineTotal, visitFigures } from "@/lib/documents";
+import {
+  DOCUMENT_LABELS,
+  invoiceBalance,
+  invoiceOptions,
+  lineTotal,
+  visitFigures,
+} from "@/lib/documents";
 import { formatDate, formatMoney } from "@/lib/format";
 import { resolveImage } from "@/lib/images";
 import type { BillingDocument, SiteSettings } from "@/lib/types";
@@ -206,6 +212,7 @@ function DocumentPdf({
   const label = DOCUMENT_LABELS[doc.doc_type];
   const { paid, balance } = invoiceBalance(doc, parent, receipts);
   const visit = visitFigures(doc);
+  const options = invoiceOptions(doc);
   const dateLabel =
     doc.doc_type === "quotation" ? "Valid until" : doc.doc_type === "invoice" ? "Due" : null;
 
@@ -357,6 +364,23 @@ function DocumentPdf({
                 </Text>
               </View>
             </>
+          )}
+          {options && (
+            <View style={{ marginTop: 10, padding: 8, borderWidth: 1, borderColor: "#e0d6c6", borderRadius: 4 }}>
+              <Text style={styles.bold}>Ways to pay</Text>
+              <View style={[styles.totalRow, { marginTop: 4 }]}>
+                <Text style={styles.muted}>Pay in full</Text>
+                <Text>{money(Number(doc.total), doc.currency)}</Text>
+              </View>
+              <View style={styles.totalRow}>
+                <Text style={styles.muted}>Or a deposit to confirm</Text>
+                <Text>{money(options.deposit, doc.currency)}</Text>
+              </View>
+              <View style={styles.totalRow}>
+                <Text style={styles.muted}>Balance before arrival</Text>
+                <Text>{money(options.balanceAfterDeposit, doc.currency)}</Text>
+              </View>
+            </View>
           )}
           {!visit && doc.doc_type === "invoice" && paid > 0 && (
             <>

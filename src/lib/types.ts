@@ -512,6 +512,11 @@ export interface DocumentLine {
 export interface AccountSummary {
   /** One booking's payments, or the whole visit's across linked stays. */
   scope?: "booking" | "visit";
+  /**
+   * Set on a receipt raised from one payment: every figure is as it stood the
+   * moment that payment was received, and never moves afterwards.
+   */
+  asOfPaymentId?: string;
   /** Combined price of the stays. */
   total: number;
   depositRequired: number;

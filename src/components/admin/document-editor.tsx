@@ -41,6 +41,8 @@ export interface EditorValues {
     guestId?: string;
     parentId?: string;
   };
+  /** A receipt raised from one recorded payment: the server freezes the account at that payment. */
+  paymentId?: string;
 }
 
 const PAYMENT_METHODS = ["M-Pesa", "M-Pesa Paybill", "Bank transfer", "Cash", "Card", "Airbnb / Booking.com", "Other"];
@@ -91,6 +93,7 @@ export function DocumentEditor({ values }: { values: EditorValues }) {
       <input type="hidden" name="parentId" value={values.links.parentId ?? ""} />
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
       {values.combined && <input type="hidden" name="combined" value="1" />}
+      {values.paymentId && <input type="hidden" name="paymentId" value={values.paymentId} />}
 
       <FormFeedback state={state} />
 
